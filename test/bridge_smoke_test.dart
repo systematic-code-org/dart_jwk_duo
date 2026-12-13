@@ -21,10 +21,15 @@ void main() {
 
   test('Dart constants match the native library, which owns them', () {
     expect(CryptoService.maxInfoLength, r.maxInfoLength().toInt());
+    expect(CryptoSizes.mlDsa65Es256SignatureMaxLength, r.signatureMaxLength().toInt());
+    expect(CryptoSizes.mlDsa65Es256SignatureMaxBase64UrlLength, r.signatureMaxBase64UrlLength().toInt());
     final r.RDuoParts duo = r.generateKeyDuo();
     final Map<String, dynamic> enc = jsonDecode(r.encryptionPublicKey(kp: duo.encryption).jwk) as Map<String, dynamic>;
     expect(base64Url.decode(base64Url.normalize(enc['pub'] as String)).length, CryptoSizes.hpke8PublicKeyLength);
     final String jwe = r.jweWrap(plaintext: Uint8List(0), recipientJwk: jsonEncode(enc), info: Uint8List(0));
     expect(base64Url.decode(base64Url.normalize(jwe.split('.')[1])).length, CryptoSizes.hpke8EncapsulatedKeyLength);
+    final Map<String, dynamic> sig = jsonDecode(r.signingExportPrivateJwk(kp: duo.signing)) as Map<String, dynamic>;
+    expect(base64Url.decode(base64Url.normalize(sig['pub'] as String)).length, CryptoSizes.mlDsa65Es256PublicKeyLength);
+    expect(base64Url.decode(base64Url.normalize(sig['priv'] as String)).length, CryptoSizes.mlDsa65Es256PrivateKeyLength);
   });
 }

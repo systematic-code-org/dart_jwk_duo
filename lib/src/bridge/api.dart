@@ -13,6 +13,12 @@ int formatVersion() => JwkDuoRust.instance.api.crateApiFormatVersion();
 
 BigInt maxInfoLength() => JwkDuoRust.instance.api.crateApiMaxInfoLength();
 
+BigInt signatureMaxLength() =>
+    JwkDuoRust.instance.api.crateApiSignatureMaxLength();
+
+BigInt signatureMaxBase64UrlLength() =>
+    JwkDuoRust.instance.api.crateApiSignatureMaxBase64UrlLength();
+
 RPublicKey signingPublicKeyParse({required String jwk}) =>
     JwkDuoRust.instance.api.crateApiSigningPublicKeyParse(jwk: jwk);
 
@@ -64,11 +70,18 @@ bool verifyBytes({
   data: data,
 );
 
-Uint8List signatureFromDer({required List<int> der}) =>
-    JwkDuoRust.instance.api.crateApiSignatureFromDer(der: der);
+String signString({required RSigningKeyPair kp, required String data}) =>
+    JwkDuoRust.instance.api.crateApiSignString(kp: kp, data: data);
 
-Uint8List signatureToDer({required List<int> sig}) =>
-    JwkDuoRust.instance.api.crateApiSignatureToDer(sig: sig);
+bool verifySignatureString({
+  required RSigningKeyPair kp,
+  required String data,
+  required String signature,
+}) => JwkDuoRust.instance.api.crateApiVerifySignatureString(
+  kp: kp,
+  data: data,
+  signature: signature,
+);
 
 bool encryptionHasPrivateKey({required REncryptionKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiEncryptionHasPrivateKey(kp: kp);

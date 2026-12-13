@@ -36,6 +36,8 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 // meta
 #[frb(sync)] pub fn format_version() -> u32 { j::constants::FORMAT_VERSION }
 #[frb(sync)] pub fn max_info_length() -> usize { j::crypto_service::MAX_INFO_LENGTH }
+#[frb(sync)] pub fn signature_max_length() -> usize { j::constants::crypto_sizes::ML_DSA_65_ES256_SIGNATURE_MAX_LENGTH }
+#[frb(sync)] pub fn signature_max_base64url_length() -> usize { j::constants::crypto_sizes::ML_DSA_65_ES256_SIGNATURE_MAX_BASE64URL_LENGTH }
 // public keys (canonical JWK strings)
 #[frb(sync)] pub fn signing_public_key_parse(jwk: String) -> Result<RPublicKey, RError> { Ok(signing_public(j::SigningPublicKey::parse(&jwk)?)) }
 #[frb(sync)] pub fn public_key_duo_parse(json: String) -> Result<RPublicKeyDuo, RError> {
@@ -55,12 +57,12 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 #[frb(sync)] pub fn signing_key_id(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(kp.0.calculate_key_id()?) }
 #[frb(sync)] pub fn signing_export_private_jwk(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_private_key()?)) }
 #[frb(sync)] pub fn signing_export_public_jwk(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_public_key()?)) }
-#[frb(sync)] pub fn sign_bytes(kp: &RSigningKeyPair, data: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(kp.0.sign_bytes(&data)?.to_vec()) }
+#[frb(sync)] pub fn sign_bytes(kp: &RSigningKeyPair, data: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(kp.0.sign_bytes(&data)?) }
 #[frb(sync)] pub fn verify_bytes(kp: &RSigningKeyPair, signature: Vec<u8>, data: Vec<u8>) -> bool { kp.0.verify_bytes(&signature, &data) }
-#[frb(sync)] pub fn signature_from_der(der: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(j::SigningKeyPair::signature_from_der(&der)?.to_vec()) }
-#[frb(sync)] pub fn signature_to_der(sig: Vec<u8>) -> Result<Vec<u8>, RError> {
-    let a: [u8; 64] = sig.try_into().map_err(|_| RError { kind: RErrorKind::Format, message: "Signature must be 64 bytes".into() })?;
-    Ok(j::SigningKeyPair::signature_to_der(&a)?)
+// signature text: unpadded base64url of the signature over the UTF-8 bytes
+#[frb(sync)] pub fn sign_string(kp: &RSigningKeyPair, data: String) -> Result<String, RError> { Ok(j::CryptoService::sign_string(&data, &kp.0)?) }
+#[frb(sync)] pub fn verify_signature_string(kp: &RSigningKeyPair, data: String, signature: String) -> Result<bool, RError> {
+    Ok(j::CryptoService::verify_signature_string(&data, &signature, &kp.0)?)
 }
 // encryption pair
 #[frb(sync)] pub fn encryption_has_private_key(kp: &REncryptionKeyPair) -> bool { kp.0.has_private_key() }

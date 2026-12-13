@@ -7,10 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.0.0] - Unreleased
 
-Post-quantum encryption and standard formats. rust_jwk_duo is pinned at the HPKE-8 rev.
+Post-quantum encryption and signing, standard formats. rust_jwk_duo is pinned at the ML-DSA-65-ES256 rev.
 
 ### Changed - BREAKING
 
+- The signing key is the JOSE composite `ML-DSA-65-ES256` (ML-DSA-65 + ECDSA P-256, draft-ietf-jose-pq-composite-sigs,
+  JWK `kty` `AKP`, `alg` `ML-DSA-65-ES256`), replacing ES256. A signature is valid only if both halves verify; it
+  is at most 3381 bytes (`CryptoSizes.mlDsa65Es256SignatureMaxLength`). 3.x signing keys and signatures are not read.
+- `signString` / `verifySignatureString` use unpadded base64url, not hex, and are also on `SigningKeyPair`.
+  `verifySignatureString` throws `FormatException` for malformed or over-long text.
+- `HexCodec` is removed (signatures were its last use). `ValidationService.validateEcdsaKey` is now
+  `validateSigningKey`. `JwkKeyType.ec`, `JwkAlgorithm.es256`, `JwkCurve` and
+  `CryptoSizes.ecdsaP256SignatureLength` are removed; `JwkAlgorithm.mlDsa65Es256` and the
+  `CryptoSizes.mlDsa65Es256*` sizes are added.
 - The encryption key is HPKE-8 (ML-KEM-768 + P-256 hybrid, JWK `kty` `AKP` per RFC 9964, `alg` `HPKE-8`), replacing
   the P-256 `HPKE-7` key. 3.x encryption keys and ciphertexts are not read; JWK Sets holding one are rejected.
 - Encryption is now JWE compact (JOSE HPKE Integrated Encryption, draft-ietf-jose-hpke-encrypt, suite from

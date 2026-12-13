@@ -825,6 +825,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ml-dsa"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38e28827319205698f363692c269e81a627ed8a4817b0e2e94e26a062c39614f"
+dependencies = [
+ "crypto-common 0.2.2",
+ "ctutils",
+ "hybrid-array",
+ "module-lattice",
+ "pkcs8",
+ "shake",
+ "signature",
+ "zeroize",
+]
+
+[[package]]
 name = "ml-kem"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1087,12 +1103,13 @@ dependencies = [
 [[package]]
 name = "rust_jwk_duo"
 version = "0.1.0"
-source = "git+https://github.com/systematic-code-org/rust_jwk_duo?rev=f04c2e7c83fee645b6825b51fcfc7111fd470997#f04c2e7c83fee645b6825b51fcfc7111fd470997"
+source = "git+https://github.com/systematic-code-org/rust_jwk_duo?rev=6e0011e5efe27a0446e8d1273cea01e0730ff0c9#6e0011e5efe27a0446e8d1273cea01e0730ff0c9"
 dependencies = [
  "aes-gcm",
  "base64ct",
  "getrandom",
  "hpke",
+ "ml-dsa",
  "p256",
  "serde_json",
  "sha2",

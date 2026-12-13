@@ -25,9 +25,9 @@ void main() {
         ValidationService.validateKeyDuoJwkStructure(<String, dynamic>{'keys': <dynamic>[]}), throwsFormatException);
   });
 
-  test('validateEcdsaKey', () async {
-    await ValidationService.validateEcdsaKey(key(privateSet, 0), requirePrivateKey: true);
-    await expectLater(ValidationService.validateEcdsaKey(key(publicSet, 0), requirePrivateKey: true), throwsFormatException);
+  test('validateSigningKey', () async {
+    await ValidationService.validateSigningKey(key(privateSet, 0), requirePrivateKey: true);
+    await expectLater(ValidationService.validateSigningKey(key(publicSet, 0), requirePrivateKey: true), throwsFormatException);
   });
 
   test('validateEncryptionKey', () async {
@@ -45,13 +45,13 @@ void main() {
 
   test('bug 4: a non-string "use" in a Map argument is a FormatException', () async {
     final Map<String, dynamic> bad = <String, dynamic>{...key(privateSet, 0), 'use': 5};
-    await expectLater(ValidationService.validateEcdsaKey(bad, requirePrivateKey: true), throwsFormatException);
+    await expectLater(ValidationService.validateSigningKey(bad, requirePrivateKey: true), throwsFormatException);
   });
 
   test('extractPublicKeyFields drops private members', () async {
     final Map<String, dynamic> out = await ValidationService.extractPublicKeyFields(key(privateSet, 0));
-    expect(out.containsKey('d'), isFalse);
-    expect(out.keys, containsAll(<String>['kty', 'crv', 'x', 'y', 'kid']));
+    expect(out.containsKey('priv'), isFalse);
+    expect(out.keys, containsAll(<String>['kty', 'pub', 'alg', 'use', 'kid']));
     expect(await ValidationService.extractPublicKeyFields(<String, dynamic>{'d': 'x'}), isEmpty);
   });
 

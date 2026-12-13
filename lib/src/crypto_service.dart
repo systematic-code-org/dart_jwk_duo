@@ -1,13 +1,11 @@
-/// Cryptographic operations: JWE (HPKE-8) wrapping, AES-256-GCM, ECDSA signing.
+/// Cryptographic operations: JWE (HPKE-8) wrapping, AES-256-GCM, ML-DSA-65-ES256 signing.
 library;
 
-import 'dart:convert';
 import 'dart:typed_data';
 import 'bridge/api.dart' as r;
 import 'constants.dart';
 import 'encryption_key_pair.dart';
 import 'errors.dart';
-import 'hex_codec.dart';
 import 'init.dart';
 import 'public_key.dart';
 import 'signing_key_pair.dart';
@@ -61,7 +59,8 @@ class CryptoService {
         )));
   }
 
-  /// Signs [data] with [signer]. Returns a 64-byte P1363 signature.
+  /// Signs [data] with [signer]: an ML-DSA-65-ES256 signature of at most
+  /// [CryptoSizes.mlDsa65Es256SignatureMaxLength] bytes.
   static Future<Uint8List> sign(Uint8List data, SigningKeyPair signer) async {
     return await signer.signBytes(data);
   }
@@ -99,18 +98,15 @@ class CryptoService {
   // Convenience Methods (String-based)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// Signs a UTF-8 string; returns the signature as hex.
+  /// Signs a UTF-8 string; returns the signature as unpadded base64url.
   static Future<String> signString(String data, SigningKeyPair signer) async {
-    return HexCodec.encode(await sign(utf8.encode(data), signer));
+    return await signer.signString(data);
   }
 
-  /// Verifies a hex signature over a UTF-8 string.
+  /// Verifies a base64url signature over a UTF-8 string. Throws
+  /// [FormatException] for text that is not unpadded base64url or is too long.
   static Future<bool> verifySignatureString(
-      String data, String signatureHex, SigningKeyPair verifier) async {
-    final Uint8List signatureBytes = HexCodec.decode(
-      signatureHex,
-      expectedLength: CryptoSizes.ecdsaP256SignatureLength * 2,
-    );
-    return await verifySignature(utf8.encode(data), signatureBytes, verifier);
+      String data, String signature, SigningKeyPair verifier) async {
+    return await verifier.verifySignatureString(data, signature);
   }
 }

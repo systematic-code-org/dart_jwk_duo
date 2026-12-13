@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import '../crypto_service.dart';
 import '../encryption_key_pair.dart';
 import '../generation_service.dart';
-import '../hex_codec.dart';
 import '../key_duo.dart';
 import '../key_duo_serializer.dart';
 import '../public_key.dart';
@@ -33,7 +32,7 @@ Future<String> createInteropBundle() async {
         <String, String>{
           'jwe': await CryptoService.wrap(m, duo.encryptionKeyPair.publicKey, info: _info),
           'gcm': base64.encode(await CryptoService.encryptSymmetric(m, key, aad: _aad)),
-          'sig': HexCodec.encode(await CryptoService.sign(m, duo.signingKeyPair)),
+          'sig': base64Url.encode(await CryptoService.sign(m, duo.signingKeyPair)).replaceAll('=', ''),
         },
     ];
     return jsonEncode(<String, Object>{
@@ -77,10 +76,10 @@ Future<int> checkInteropBundle(String bundle) async {
     for (int i = 0; i < messages.length; i++) {
       final Uint8List m = messages[i];
       final Map<String, dynamic> c = cases[i] as Map<String, dynamic>;
-      bool same(Uint8List got) => HexCodec.encode(got) == HexCodec.encode(m);
+      bool same(Uint8List got) => base64.encode(got) == base64.encode(m);
       check(same(await CryptoService.unwrap(c['jwe'] as String, duo.encryptionKeyPair, info: _info)), 'jwe $i');
       check(same(await CryptoService.decryptSymmetric(base64.decode(c['gcm'] as String), key, aad: _aad)), 'gcm $i');
-      final Uint8List sig = HexCodec.decode(c['sig'] as String, expectedLength: 128);
+      final Uint8List sig = base64Url.decode(base64Url.normalize(c['sig'] as String));
       check(await duoSigning.verifyBytes(sig, m), 'sig by public duo key $i');
       check(await public.signingKeyPair.verifyBytes(sig, m), 'sig by jwk key $i');
       check(!await duoSigning.verifyBytes(sig, Uint8List.fromList(<int>[...m, 0])), 'sig rejects $i');

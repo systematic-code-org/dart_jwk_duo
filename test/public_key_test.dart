@@ -16,8 +16,10 @@ void main() {
     test('is the canonical JWK: sorted members, no whitespace, no kid or use', () async {
       final SigningPublicKey key = duo.signingKeyPair.publicKey;
       expect(key.jwk, isNot(contains(' ')));
-      expect(key.toJson().keys.toList(), <String>['alg', 'crv', 'kty', 'x', 'y']);
-      expect(key.toJson()['alg'], 'ES256');
+      expect(key.toJson().keys.toList(), <String>['alg', 'kty', 'pub']);
+      expect(key.toJson()['alg'], 'ML-DSA-65-ES256');
+      expect(base64Url.decode(base64Url.normalize(key.toJson()['pub'] as String)).length,
+          CryptoSizes.mlDsa65Es256PublicKeyLength);
       expect(key.thumbprint, await duo.signingKeyPair.calculateKeyId());
       expect(key.thumbprint.length, 43);
     });
@@ -26,13 +28,11 @@ void main() {
       final SigningPublicKey key = duo.signingKeyPair.publicKey;
       final Map<String, dynamic> m = key.toJson();
       final String messy = jsonEncode(<String, dynamic>{
-        'y': m['y'],
+        'pub': m['pub'],
         'use': 'sig',
         'kid': 'anything',
-        'x': m['x'],
-        'kty': 'EC',
-        'crv': 'P-256',
-        'alg': 'ES256',
+        'kty': 'AKP',
+        'alg': 'ML-DSA-65-ES256',
       });
       final SigningPublicKey parsed = await SigningPublicKey.parse(messy);
       expect(parsed, equals(key));

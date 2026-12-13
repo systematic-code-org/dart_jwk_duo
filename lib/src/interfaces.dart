@@ -32,7 +32,7 @@ abstract class IKeyPair {
 
 /// Interface for a container holding both signing and encryption key pairs.
 abstract class IKeyDuo {
-  /// The signing key pair (ECDSA P-256)
+  /// The signing key pair (ML-DSA-65-ES256: ML-DSA-65 + ECDSA P-256)
   IKeyPair get signing;
 
   /// The encryption key pair (HPKE-8: ML-KEM-768 + P-256)

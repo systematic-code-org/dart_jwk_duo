@@ -23,7 +23,7 @@ class ExportedJwk {
   /// Key identifier (kid) - RFC 7638 JWK thumbprint used for key lookup
   final String keyId;
 
-  /// Algorithm (alg): `ES256` for signing keys, `HPKE-8` for encryption keys
+  /// Algorithm (alg): `ML-DSA-65-ES256` for signing keys, `HPKE-8` for encryption keys
   final String alg;
 
   /// Public key use (use) - either 'sig' for signing or 'enc' for encryption
@@ -42,11 +42,9 @@ class ExportedJwk {
 
   /// Creates a public-only version of this ExportedJwk.
   ///
-  /// Copies the public members (EC: kty, crv, x, y; AKP: kty, pub) and kid,
-  /// alg and use.
+  /// Copies the public members (kty, pub; both keys are AKP) and kid, alg and use.
   ExportedJwk toPublicOnly() {
     final List<String> members = switch (_keyData['kty']) {
-      JwkKeyType.ec => const <String>['kty', 'crv', 'x', 'y'],
       JwkKeyType.akp => const <String>['kty', 'pub'],
       _ => throw const FormatException('Unknown key type'),
     };

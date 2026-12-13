@@ -65,7 +65,7 @@ class JwkDuoRust
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 1940324111;
+  int get rustContentHash => -1356705539;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -125,9 +125,14 @@ abstract class JwkDuoRustApi extends BaseApi {
     required List<int> data,
   });
 
-  Uint8List crateApiSignatureFromDer({required List<int> der});
+  String crateApiSignString({
+    required RSigningKeyPair kp,
+    required String data,
+  });
 
-  Uint8List crateApiSignatureToDer({required List<int> sig});
+  BigInt crateApiSignatureMaxBase64UrlLength();
+
+  BigInt crateApiSignatureMaxLength();
 
   String crateApiSigningExportPrivateJwk({required RSigningKeyPair kp});
 
@@ -188,6 +193,12 @@ abstract class JwkDuoRustApi extends BaseApi {
   });
 
   bool crateApiVerifyEncryptionKeyPair({required REncryptionKeyPair kp});
+
+  bool crateApiVerifySignatureString({
+    required RSigningKeyPair kp,
+    required String data,
+    required String signature,
+  });
 
   bool crateApiVerifySigningKeyPair({required RSigningKeyPair kp});
 
@@ -733,50 +744,81 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
       const TaskConstMeta(debugName: "sign_bytes", argNames: ["kp", "data"]);
 
   @override
-  Uint8List crateApiSignatureFromDer({required List<int> der}) {
+  String crateApiSignString({
+    required RSigningKeyPair kp,
+    required String data,
+  }) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(der, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRSigningKeyPair(
+            kp,
+            serializer,
+          );
+          sse_encode_String(data, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeSuccessData: sse_decode_String,
           decodeErrorData: sse_decode_r_error,
         ),
-        constMeta: kCrateApiSignatureFromDerConstMeta,
-        argValues: [der],
+        constMeta: kCrateApiSignStringConstMeta,
+        argValues: [kp, data],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSignatureFromDerConstMeta =>
-      const TaskConstMeta(debugName: "signature_from_der", argNames: ["der"]);
+  TaskConstMeta get kCrateApiSignStringConstMeta =>
+      const TaskConstMeta(debugName: "sign_string", argNames: ["kp", "data"]);
 
   @override
-  Uint8List crateApiSignatureToDer({required List<int> sig}) {
+  BigInt crateApiSignatureMaxBase64UrlLength() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(sig, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
-          decodeErrorData: sse_decode_r_error,
+          decodeSuccessData: sse_decode_usize,
+          decodeErrorData: null,
         ),
-        constMeta: kCrateApiSignatureToDerConstMeta,
-        argValues: [sig],
+        constMeta: kCrateApiSignatureMaxBase64UrlLengthConstMeta,
+        argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSignatureToDerConstMeta =>
-      const TaskConstMeta(debugName: "signature_to_der", argNames: ["sig"]);
+  TaskConstMeta get kCrateApiSignatureMaxBase64UrlLengthConstMeta =>
+      const TaskConstMeta(
+        debugName: "signature_max_base64url_length",
+        argNames: [],
+      );
+
+  @override
+  BigInt crateApiSignatureMaxLength() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_usize,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSignatureMaxLengthConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSignatureMaxLengthConstMeta =>
+      const TaskConstMeta(debugName: "signature_max_length", argNames: []);
 
   @override
   String crateApiSigningExportPrivateJwk({required RSigningKeyPair kp}) {
@@ -788,7 +830,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -817,7 +859,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -846,7 +888,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -872,7 +914,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(jwk, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -902,7 +944,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -928,7 +970,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_r_public_key,
@@ -951,7 +993,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(jwk, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_r_public_key,
@@ -986,7 +1028,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             serializer,
           );
           sse_encode_list_prim_u_8_loose(aad, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -1020,7 +1062,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             serializer,
           );
           sse_encode_list_prim_u_8_loose(aad, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -1045,7 +1087,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1068,7 +1110,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1095,7 +1137,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             k,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1122,7 +1164,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(keyJson, serializer);
           sse_encode_bool(requirePrivate, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1148,7 +1190,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(setJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1173,7 +1215,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(setJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1199,7 +1241,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(setJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1229,7 +1271,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(keyJson, serializer);
           sse_encode_bool(requirePrivate, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1254,7 +1296,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(keyJson, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1280,7 +1322,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(json, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1315,7 +1357,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
           );
           sse_encode_list_prim_u_8_loose(signature, serializer);
           sse_encode_list_prim_u_8_loose(data, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1343,7 +1385,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1363,6 +1405,41 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
       );
 
   @override
+  bool crateApiVerifySignatureString({
+    required RSigningKeyPair kp,
+    required String data,
+    required String signature,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRSigningKeyPair(
+            kp,
+            serializer,
+          );
+          sse_encode_String(data, serializer);
+          sse_encode_String(signature, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_r_error,
+        ),
+        constMeta: kCrateApiVerifySignatureStringConstMeta,
+        argValues: [kp, data, signature],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVerifySignatureStringConstMeta =>
+      const TaskConstMeta(
+        debugName: "verify_signature_string",
+        argNames: ["kp", "data", "signature"],
+      );
+
+  @override
   bool crateApiVerifySigningKeyPair({required RSigningKeyPair kp}) {
     return handler.executeSync(
       SyncTask(
@@ -1372,7 +1449,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             kp,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1401,7 +1478,7 @@ class JwkDuoRustApiImpl extends JwkDuoRustApiImplPlatform
             k,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,

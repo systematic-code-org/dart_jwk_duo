@@ -1,14 +1,11 @@
 /// Container for both signing and encryption key pairs.
 library;
 
-import 'dart:convert';
 import 'dart:typed_data';
-import 'constants.dart';
 import 'interfaces.dart';
 import 'signing_key_pair.dart';
 import 'encryption_key_pair.dart';
 import 'crypto_service.dart';
-import 'hex_codec.dart';
 import 'public_key.dart';
 
 /// Container holding both signing and encryption key pairs.
@@ -19,7 +16,7 @@ class KeyDuo implements IKeyDuo {
 
   /// Creates a new KeyDuo container.
   /// 
-  /// [signing] - The signing key pair (ECDSA P-256)
+  /// [signing] - The signing key pair (ML-DSA-65-ES256)
   /// [encryption] - The encryption key pair (HPKE-8)
   KeyDuo({
     required SigningKeyPair signing,
@@ -92,33 +89,16 @@ class KeyDuo implements IKeyDuo {
     return await _signing.verifyBytes(signature, data);
   }
   
-  /// Sign string, return hex signature
-  /// 
-  /// Convenience method for string signing.
-  /// 
-  /// [data] - The string to sign
-  /// 
-  /// Returns hex-encoded signature.
+  /// Signs the UTF-8 bytes of [data]; returns the signature as unpadded base64url.
   Future<String> signString(String data) async {
-    final Uint8List dataBytes = utf8.encode(data);
-    return HexCodec.encode(await sign(dataBytes));
+    return await _signing.signString(data);
   }
-  
-  /// Verify hex signature
-  /// 
-  /// Convenience method for string signature verification.
-  /// 
-  /// [data] - The original string
-  /// [signatureHex] - Hex-encoded signature
-  /// 
-  /// Returns `true` if signature is valid, `false` otherwise.
-  Future<bool> verifySignatureString(String data, String signatureHex) async {
-    final Uint8List signatureBytes = HexCodec.decode(
-      signatureHex,
-      expectedLength: CryptoSizes.ecdsaP256SignatureLength * 2,
-    );
-    final Uint8List dataBytes = utf8.encode(data);
-    return await verifySignature(dataBytes, signatureBytes);
+
+  /// Verifies a base64url [signature] over the UTF-8 bytes of [data]. Throws
+  /// [FormatException] for text that is not unpadded base64url or is too long;
+  /// otherwise `false` if it does not verify.
+  Future<bool> verifySignatureString(String data, String signature) async {
+    return await _signing.verifySignatureString(data, signature);
   }
 
   /// Releases the native handles of both key pairs.

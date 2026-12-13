@@ -13,24 +13,23 @@ import 'package:dart_jwk_duo/src/verification_service.dart';
 import 'package:dart_jwk_duo/src/key_duo_serializer.dart';
 import 'package:dart_jwk_duo/src/interfaces.dart';
 import 'package:dart_jwk_duo/src/public_key.dart';
+import 'package:dart_jwk_duo/src/crypto_service.dart';
 
 // Property-based test iteration counts
 const int lightweightIterations = 3; // For fast operations (hashing, object creation)
 const int expensiveIterations = 1;   // For slow operations (key generation) - keep minimal
 
-/// Members a 3.0 private/public JWK may carry. No `key_ops`, no `ext`.
-const Set<String> _privateMembers = <String>{'kty', 'crv', 'x', 'y', 'd', 'kid', 'alg', 'use'};
-const Set<String> _publicMembers = <String>{'kty', 'crv', 'x', 'y', 'kid', 'alg', 'use'};
-const Set<String> _akpPrivateMembers = <String>{'kty', 'pub', 'priv', 'kid', 'alg', 'use'};
-const Set<String> _akpPublicMembers = <String>{'kty', 'pub', 'kid', 'alg', 'use'};
+/// Members a private/public JWK may carry (both keys are AKP). No `key_ops`, no `ext`.
+const Set<String> _privateMembers = <String>{'kty', 'pub', 'priv', 'kid', 'alg', 'use'};
+const Set<String> _publicMembers = <String>{'kty', 'pub', 'kid', 'alg', 'use'};
 
 void main() {
-  group('JWK Thumbprint (EC only)', () {
+  group('JWK Thumbprint (AKP only)', () {
     test('property test - JWK thumbprint consistency', () async {
       final Random random = Random();
 
       for (int i = 0; i < lightweightIterations; i++) {
-        final Map<String, dynamic> jwk = _generateRandomEcJwk(random);
+        final Map<String, dynamic> jwk = _generateRandomAkpJwk(random);
 
         final String thumbprint1 = await calculateJwkThumbprint(jwk);
         final String thumbprint2 = await calculateJwkThumbprint(jwk);
@@ -46,9 +45,14 @@ void main() {
 
     test('JWK thumbprint validation errors', () async {
       await expectLater(
-        calculateJwkThumbprint(<String, dynamic>{'kty': 'EC', 'crv': 'P-256', 'x': 'test'}),
+        calculateJwkThumbprint(<String, dynamic>{'kty': 'AKP', 'alg': 'ML-DSA-65-ES256'}),
         throwsA(isA<ArgumentError>()),
-        reason: 'Should throw when missing required field "y"',
+        reason: 'Should throw when missing required field "pub"',
+      );
+      await expectLater(
+        calculateJwkThumbprint(<String, dynamic>{'kty': 'EC', 'crv': 'P-256', 'x': 'x', 'y': 'y'}),
+        throwsA(isA<ArgumentError>()),
+        reason: 'EC keys are no longer supported',
       );
     });
   });
@@ -58,19 +62,19 @@ void main() {
     setUp(() async => keyDuo = await GenerationService.generateKeyDuo());
     tearDown(() => keyDuo.dispose());
 
-    test('signing key DTO carries kid, ES256 and sig', () async {
+    test('signing key DTO carries kid, ML-DSA-65-ES256 and sig', () async {
       final ExportedJwk export = await keyDuo.signing.exportPrivateKey();
       expect(export.keyId, equals(await keyDuo.signing.calculateKeyId()));
-      expect(export.alg, equals(JwkAlgorithm.es256));
+      expect(export.alg, equals(JwkAlgorithm.mlDsa65Es256));
       expect(export.use, equals(JwkUse.signature));
 
       final Map<String, dynamic> json = export.toJson();
       expect(json['kid'], equals(export.keyId));
-      expect(json['alg'], equals(JwkAlgorithm.es256));
+      expect(json['alg'], equals(JwkAlgorithm.mlDsa65Es256));
       expect(json['use'], equals(JwkUse.signature));
-      expect(json['kty'], equals(JwkKeyType.ec));
+      expect(json['kty'], equals(JwkKeyType.akp));
       expect(json.keys.toSet(), equals(_privateMembers),
-          reason: 'exactly kty, crv, x, y, d, kid, alg, use');
+          reason: 'exactly kty, pub, priv, kid, alg, use');
     });
 
     test('encryption key DTO carries kid, HPKE-8 and enc', () async {
@@ -84,13 +88,13 @@ void main() {
       expect(json['alg'], equals('HPKE-8'));
       expect(json['use'], equals('enc'));
       expect(json['kty'], equals(JwkKeyType.akp));
-      expect(json.keys.toSet(), equals(_akpPrivateMembers));
-      expect(export.toPublicOnly().toJson().keys.toSet(), equals(_akpPublicMembers));
+      expect(json.keys.toSet(), equals(_privateMembers));
+      expect(export.toPublicOnly().toJson().keys.toSet(), equals(_publicMembers));
       expect(json.containsKey('key_ops'), isFalse);
       expect(json.containsKey('ext'), isFalse);
     });
 
-    test('toPublicOnly strips d and keeps the public members', () async {
+    test('toPublicOnly strips priv and keeps the public members', () async {
       final ExportedJwk privateExport = await keyDuo.signing.exportPrivateKey();
       final Map<String, dynamic> privateJson = privateExport.toJson();
 
@@ -98,16 +102,15 @@ void main() {
       final Map<String, dynamic> publicJson = publicExport.toJson();
 
       expect(publicJson.keys.toSet(), equals(_publicMembers));
-      expect(publicJson.containsKey('d'), isFalse);
-      for (final String m in <String>['kty', 'crv', 'x', 'y', 'kid', 'alg', 'use']) {
+      expect(publicJson.containsKey('priv'), isFalse);
+      for (final String m in <String>['kty', 'pub', 'kid', 'alg', 'use']) {
         expect(publicJson[m], equals(privateJson[m]), reason: 'member $m preserved');
       }
     });
 
-    test('exportPublicKey equals the private export without d or priv', () async {
+    test('exportPublicKey equals the private export without priv', () async {
       for (final IKeyPair pair in <IKeyPair>[keyDuo.signing, keyDuo.encryption]) {
         final Map<String, dynamic> expected = (await pair.exportPrivateKey()).toJson()
-          ..remove('d')
           ..remove('priv');
         final Map<String, dynamic> actual = (await pair.exportPublicKey()).toJson();
         expect(actual, equals(expected));
@@ -115,13 +118,13 @@ void main() {
     });
   });
 
-  group('SigningKeyPair (ECDSA P-256)', () {
+  group('SigningKeyPair (ML-DSA-65-ES256)', () {
     test('export includes correct metadata', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       final SigningKeyPair signingKeyPair = keyDuo.signingKeyPair;
 
       final ExportedJwk privateExport = await signingKeyPair.exportPrivateKey();
-      expect(privateExport.alg, equals(JwkAlgorithm.es256));
+      expect(privateExport.alg, equals(JwkAlgorithm.mlDsa65Es256));
       expect(privateExport.use, equals(JwkUse.signature));
       expect(privateExport.keyId, matches(RegExp(r'^[A-Za-z0-9_-]+$')),
              reason: 'Key ID should be valid base64url format');
@@ -132,15 +135,15 @@ void main() {
       expect(privateExport.keyId, equals(keyId1));
 
       final ExportedJwk publicExport = await signingKeyPair.exportPublicKey();
-      expect(publicExport.alg, equals(JwkAlgorithm.es256));
+      expect(publicExport.alg, equals(JwkAlgorithm.mlDsa65Es256));
       expect(publicExport.use, equals(JwkUse.signature));
       expect(publicExport.keyId, equals(privateExport.keyId));
 
       final Map<String, dynamic> privateJson = privateExport.toJson();
-      expect(privateJson['crv'], equals(JwkCurve.p256));
-      expect(privateJson.containsKey('d'), isTrue);
+      expect(privateJson['kty'], equals(JwkKeyType.akp));
+      expect(privateJson.containsKey('priv'), isTrue);
       final Map<String, dynamic> publicJson = publicExport.toJson();
-      expect(publicJson.containsKey('d'), isFalse,
+      expect(publicJson.containsKey('priv'), isFalse,
              reason: 'Public key export must not contain private component');
       keyDuo.dispose();
     });
@@ -166,8 +169,17 @@ void main() {
 
       final Uint8List message = Uint8List.fromList('test message'.codeUnits);
       final Uint8List signature = await signingKeyPair.signBytes(message);
-      expect(signature.length, equals(64), reason: 'P1363 r||s is 64 bytes');
+      expect(signature.length, lessThanOrEqualTo(CryptoSizes.mlDsa65Es256SignatureMaxLength));
+      expect(signature.length, greaterThan(3309), reason: 'ML-DSA-65 half (3309) plus a DER ECDSA half');
       expect(await signingKeyPair.verifyBytes(signature, message), isTrue);
+      expect(await signingKeyPair.signBytes(message), isNot(equals(signature)),
+          reason: 'the ML-DSA half is hedged, so two signatures differ');
+
+      // Either half altered: false. The ML-DSA half is first, the ECDSA half last.
+      for (final int i in <int>[0, signature.length - 1]) {
+        final Uint8List bad = Uint8List.fromList(signature)..[i] ^= 1;
+        expect(await signingKeyPair.verifyBytes(bad, message), isFalse, reason: 'byte $i flipped');
+      }
 
       final Uint8List wrongMessage = Uint8List.fromList('wrong message'.codeUnits);
       expect(await signingKeyPair.verifyBytes(signature, wrongMessage), isFalse);
@@ -189,11 +201,26 @@ void main() {
       keyDuo.dispose();
     });
 
-    test('public key is the canonical ES256 JWK', () async {
+    test('signString gives base64url and verifySignatureString checks it', () async {
+      final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
+      final String sig = await keyDuo.signString('héllo');
+      expect(sig, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
+      expect(sig.length, lessThanOrEqualTo(CryptoSizes.mlDsa65Es256SignatureMaxBase64UrlLength));
+      expect(await keyDuo.verifySignatureString('héllo', sig), isTrue);
+      expect(await CryptoService.verifySignatureString('héllo', sig, keyDuo.signingKeyPair), isTrue);
+      expect(await keyDuo.verifySignatureString('hello', sig), isFalse);
+      await expectLater(keyDuo.verifySignatureString('héllo', '$sig='), throwsA(isA<FormatException>()),
+          reason: 'padding is not unpadded base64url');
+      await expectLater(keyDuo.verifySignatureString('héllo', 'A' * 4509), throwsA(isA<FormatException>()),
+          reason: 'longer than any signature');
+      keyDuo.dispose();
+    });
+
+    test('public key is the canonical ML-DSA-65-ES256 JWK', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       final SigningPublicKey key = keyDuo.signingKeyPair.publicKey;
-      expect(key.toJson().keys.toList(), equals(<String>['alg', 'crv', 'kty', 'x', 'y']));
-      expect(key.alg, equals(JwkAlgorithm.es256));
+      expect(key.toJson().keys.toList(), equals(<String>['alg', 'kty', 'pub']));
+      expect(key.alg, equals(JwkAlgorithm.mlDsa65Es256));
       expect(key.thumbprint, equals(await keyDuo.signingKeyPair.calculateKeyId()));
       keyDuo.dispose();
     });
@@ -245,7 +272,7 @@ void main() {
       expect(keyDuo.encryption.hasPrivateKey, isTrue);
 
       final ExportedJwk signingExport = await keyDuo.signing.exportPrivateKey();
-      expect(signingExport.alg, equals(JwkAlgorithm.es256));
+      expect(signingExport.alg, equals(JwkAlgorithm.mlDsa65Es256));
       expect(signingExport.use, equals(JwkUse.signature));
 
       final ExportedJwk encryptionExport = await keyDuo.encryption.exportPrivateKey();
@@ -257,15 +284,14 @@ void main() {
       keyDuo.dispose();
     });
 
-    test('generation uses a P-256 EC signing key and an HPKE-8 AKP encryption key', () async {
+    test('generation uses an ML-DSA-65-ES256 AKP signing key and an HPKE-8 AKP encryption key', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       final Map<String, dynamic> sig = (await keyDuo.signing.exportPrivateKey()).toJson();
-      expect(sig['kty'], equals(JwkKeyType.ec));
-      expect(sig['crv'], equals(JwkCurve.p256));
-      for (final String m in <String>['x', 'y', 'd']) {
-        expect(base64Url.decode(base64Url.normalize(sig[m] as String)).length, equals(32),
-            reason: '$m is exactly 32 bytes');
-      }
+      expect(sig['kty'], equals(JwkKeyType.akp));
+      expect(base64Url.decode(base64Url.normalize(sig['pub'] as String)).length,
+          equals(CryptoSizes.mlDsa65Es256PublicKeyLength));
+      expect(base64Url.decode(base64Url.normalize(sig['priv'] as String)).length,
+          equals(CryptoSizes.mlDsa65Es256PrivateKeyLength));
       final Map<String, dynamic> enc = (await keyDuo.encryption.exportPrivateKey()).toJson();
       expect(enc['kty'], equals(JwkKeyType.akp));
       expect(base64Url.decode(base64Url.normalize(enc['pub'] as String)).length,
@@ -289,7 +315,7 @@ void main() {
       final SigningKeyPair signingKeyPair = keyDuo.signingKeyPair;
 
       final Uint8List signature = await signingKeyPair.signBytes(Uint8List.fromList('test'.codeUnits));
-      expect(signature.length, equals(64));
+      expect(signature.length, lessThanOrEqualTo(CryptoSizes.mlDsa65Es256SignatureMaxLength));
       keyDuo.dispose();
     });
   });
@@ -308,7 +334,7 @@ void main() {
 
       for (final dynamic key in keys) {
         final Map<String, dynamic> keyMap = key as Map<String, dynamic>;
-        expect(keyMap.keys.toSet(), equals(keyMap['use'] == 'sig' ? _privateMembers : _akpPrivateMembers),
+        expect(keyMap.keys.toSet(), equals(_privateMembers),
             reason: 'no key_ops, no ext');
       }
 
@@ -325,9 +351,9 @@ void main() {
       for (final dynamic key in jwkSetData['keys'] as List<dynamic>) {
         final Map<String, dynamic> keyMap = key as Map<String, dynamic>;
         final bool sig = keyMap['use'] == 'sig';
-        expect(keyMap['kty'], equals(sig ? 'EC' : 'AKP'));
-        expect(keyMap.containsKey(sig ? 'd' : 'priv'), isTrue);
-        expect(keyMap['alg'], equals(sig ? 'ES256' : 'HPKE-8'));
+        expect(keyMap['kty'], equals('AKP'));
+        expect(keyMap.containsKey('priv'), isTrue);
+        expect(keyMap['alg'], equals(sig ? 'ML-DSA-65-ES256' : 'HPKE-8'));
       }
       keyDuo.dispose();
     });
@@ -394,7 +420,7 @@ void main() {
           ks.map((dynamic k) => (k as Map<String, dynamic>)['kid'] as String).toSet();
       expect(kids(reExportedKeys), equals(kids(originalKeys)));
 
-      expect((await imported.signing.exportPrivateKey()).alg, equals('ES256'));
+      expect((await imported.signing.exportPrivateKey()).alg, equals('ML-DSA-65-ES256'));
       expect((await imported.encryption.exportPrivateKey()).alg, equals('HPKE-8'));
       original.dispose();
       imported.dispose();
@@ -408,7 +434,7 @@ void main() {
 
       for (final dynamic key in publicKeys) {
         final Map<String, dynamic> k = key as Map<String, dynamic>;
-        expect(k.keys.toSet(), equals(k['use'] == 'sig' ? _publicMembers : _akpPublicMembers),
+        expect(k.keys.toSet(), equals(_publicMembers),
             reason: 'public export carries no private members, key_ops or ext');
       }
 
@@ -425,13 +451,12 @@ void main() {
 // Helper Functions
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Generates a random EC JWK for thumbprint testing
-Map<String, dynamic> _generateRandomEcJwk(Random random) {
+/// Generates a random AKP JWK for thumbprint testing
+Map<String, dynamic> _generateRandomAkpJwk(Random random) {
   return <String, dynamic>{
-    'kty': 'EC',
-    'crv': 'P-256',
-    'x': _generateRandomBase64Url(random, 32),
-    'y': _generateRandomBase64Url(random, 32),
+    'kty': 'AKP',
+    'alg': 'ML-DSA-65-ES256',
+    'pub': _generateRandomBase64Url(random, 32),
   };
 }
 

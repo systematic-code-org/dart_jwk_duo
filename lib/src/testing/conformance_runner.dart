@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 import '../bridge/api.dart' as r;
 import '../crypto_service.dart';
-import '../hex_codec.dart';
 import '../init.dart';
 import '../jwk_thumbprint.dart';
 import '../key_duo.dart';
@@ -17,23 +16,19 @@ import '../symmetric_key.dart';
 /// Exact case count per file. A truncated, emptied or extended file fails.
 /// Mirrors the FILES table in rust_jwk_duo/tests/conformance_cases.rs.
 const Map<String, int> _expectedCases = <String, int>{
-  'jwk_duo/hex.json': 8,
-  'jwk_duo/public_key_duo.json': 16,
-  'jwk_duo/thumbprint.json': 15,
+  'jwk_duo/public_key_duo.json': 20,
+  'jwk_duo/thumbprint.json': 13,
   'jwk_duo/jwk_set_valid.json': 4,
-  'jwk_duo/jwk_set_invalid.json': 44,
-  'jwk_duo/exported_jwk.json': 11,
-  'jwk_duo/signature_verify.json': 11,
+  'jwk_duo/jwk_set_invalid.json': 51,
+  'jwk_duo/exported_jwk.json': 13,
+  'jwk_duo/signature_verify.json': 29,
   'jwk_duo/jwe_unwrap.json': 40,
   'jwk_duo/symmetric_open.json': 16,
-  'wycheproof/ecdsa_secp256r1_sha256_p1363_test.json': 262,
 };
 
 /// Ops the README marks Rust-only: Dart 3.0 has no public `ExportedJwk`
 /// constructor. They are counted as skipped, never as passed.
 const Set<String> _rustOnlyOps = <String>{'exported_jwk.check'};
-
-const String _wycheproofP1363 = 'wycheproof/ecdsa_secp256r1_sha256_p1363_test.json';
 
 /// The outcome of [runConformance].
 class ConformanceReport {
@@ -81,8 +76,6 @@ Future<ConformanceReport> runConformance({
       final Object? doc = jsonDecode(await load(file));
       if (doc is! Map<String, dynamic>) {
         failures.add('$file: top level must be an object');
-      } else if (file == _wycheproofP1363) {
-        await _runWycheproof(file, doc, c, failures);
       } else {
         await _runCaseFile(file, doc, c, failures, skippedOps);
       }
@@ -217,21 +210,8 @@ Uint8List _b64(Map<String, dynamic> input, String k) {
   }
 }
 
-/// Fixture hex: lenient on length, like the Rust runner's `hex()` helper.
-Uint8List _fixtureHex(String v) {
-  try {
-    return HexCodec.decode(v, expectedLength: v.length);
-  } on FormatException catch (e) {
-    throw _RunnerError('malformed hex in fixture: ${e.message}');
-  }
-}
-
 Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
   switch (op) {
-    case 'hex.decode':
-      return HexCodec.encode(HexCodec.decode(_s(input, 'hex'), expectedLength: input['expected_len'] as int));
-    case 'hex.encode':
-      return HexCodec.encode(_fixtureHex(_s(input, 'bytes_hex')));
     case 'public_key_duo.from_json':
       // Dart's signature takes a Map, so a non-object cannot reach it; the
       // vectors still require the "not an object" case to be a format error.
@@ -250,7 +230,7 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
       final SigningKeyPair key =
           await SigningKeyPair.importPublicKey(await SigningPublicKey.parse(_s(input, 'public_jwk')));
       try {
-        return await key.verifyBytes(_fixtureHex(_s(input, 'signature_hex')), _b64(input, 'message_b64'));
+        return await key.verifySignatureString(_s(input, 'message'), _s(input, 'signature_b64u'));
       } finally {
         key.dispose();
       }
@@ -276,81 +256,12 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
   }
 }
 
-/// Wycheproof gives a SEC1 point; not every group has `publicKeyJwk`. The JWK
-/// is built from the x and y halves (and fails to parse if the point is not
-/// 65 bytes with the 04 tag), as the Rust runner does.
-String _jwkFromUncompressed(String hex) {
-  final Uint8List raw = _fixtureHex(hex);
-  final bool ok = raw.length == 65 && raw[0] == 4;
-  String b64u(List<int> b) => base64Url.encode(b).replaceAll('=', '');
-  return jsonEncode(<String, String>{
-    'kty': 'EC',
-    'crv': 'P-256',
-    'alg': 'ES256',
-    'x': ok ? b64u(raw.sublist(1, 33)) : '',
-    'y': ok ? b64u(raw.sublist(33, 65)) : '',
-  });
-}
-
 Future<Map<String, dynamic>> _publicDuoJson(KeyDuo duo) async {
   try {
     return (await duo.exportPublicKeyDuo()).toJson();
   } finally {
     duo.dispose();
   }
-}
-
-/// Wycheproof ECDSA P-256 / SHA-256 / P1363. Verdict rules: a key that fails
-/// to import is only allowed on `invalid` cases and then the verdict is
-/// false; otherwise `verifyBytes` must equal `result == "valid"`. Every case
-/// counts (there is no "acceptable" result in this file).
-Future<void> _runWycheproof(String file, Map<String, dynamic> doc, _Counter c, List<String> failures) async {
-  final int want = _expectedCases[file]!;
-  if (doc['numberOfTests'] != want) {
-    failures.add('$file: numberOfTests ${doc['numberOfTests']} != expected $want');
-    return;
-  }
-  final Set<int> tcIds = <int>{};
-  for (final Object? rawGroup in doc['testGroups'] as List<dynamic>) {
-    final Map<String, dynamic> group = rawGroup as Map<String, dynamic>;
-    SigningKeyPair? key;
-    try {
-      key = await SigningKeyPair.importPublicKey(await SigningPublicKey.parse(
-          _jwkFromUncompressed((group['publicKey'] as Map<String, dynamic>)['uncompressed'] as String)));
-    } on FormatException {
-      key = null;
-    }
-    try {
-      for (final Object? rawTest in group['tests'] as List<dynamic>) {
-        final Map<String, dynamic> t = rawTest as Map<String, dynamic>;
-        final int tcId = t['tcId'] as int;
-        final String where = '$file/tc$tcId (${t['comment']})';
-        c.run++;
-        if (!tcIds.add(tcId)) {
-          failures.add('$where: duplicate tcId');
-          continue;
-        }
-        final String result = t['result'] as String;
-        if (result != 'valid' && result != 'invalid') {
-          failures.add('$where: unexpected result "$result"');
-          continue;
-        }
-        final bool verdict = key == null
-            ? false
-            : await key.verifyBytes(_fixtureHex(t['sig'] as String), _fixtureHex(t['msg'] as String));
-        if (key == null && result != 'invalid') {
-          failures.add('$where: key import failed but case is "$result"');
-        } else if (verdict != (result == 'valid')) {
-          failures.add('$where: verdict $verdict, vector says $result');
-        } else {
-          c.passed++;
-        }
-      }
-    } finally {
-      key?.dispose();
-    }
-  }
-  if (c.run != want) failures.add('$file: ran ${c.run} cases, expected $want');
 }
 
 bool _deepEqual(Object? a, Object? b) {

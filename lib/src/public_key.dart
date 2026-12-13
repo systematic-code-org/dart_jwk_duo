@@ -7,7 +7,8 @@ import 'constants.dart';
 import 'errors.dart';
 import 'init.dart';
 
-/// An ES256 (ECDSA P-256) public key: a **signing** key.
+/// An ML-DSA-65-ES256 (composite ML-DSA-65 + ECDSA P-256) public key: a
+/// **signing** key.
 ///
 /// Held as its canonical public JWK: the RFC 7638 thumbprint members plus
 /// `alg`, sorted, no whitespace, no `kid`, `use` or private members. The same
@@ -23,8 +24,8 @@ import 'init.dart';
 final class SigningPublicKey {
   const SigningPublicKey._(this.jwk, this.thumbprint);
 
-  /// Parses a public JWK (`kty` `EC`, `crv` `P-256`, `alg` `ES256`), checks the
-  /// point, and canonicalises it. `kid` and `use` are dropped.
+  /// Parses a public JWK (`kty` `AKP`, `alg` `ML-DSA-65-ES256`), checks the key,
+  /// and canonicalises it. `kid` and `use` are dropped.
   ///
   /// Throws [FormatException] for anything else, including private members.
   static Future<SigningPublicKey> parse(String jwkJson) async {
@@ -39,7 +40,7 @@ final class SigningPublicKey {
   final String thumbprint;
 
   /// The JOSE algorithm this key is for.
-  String get alg => JwkAlgorithm.es256;
+  String get alg => JwkAlgorithm.mlDsa65Es256;
 
   /// The canonical JWK as a JSON object.
   Map<String, dynamic> toJson() => jsonDecode(jwk) as Map<String, dynamic>;
@@ -122,7 +123,7 @@ final class PublicKeyDuo {
   /// JSON member name for the encryption public key.
   static const String encryptionJsonKey = 'encryptionPublicKey';
 
-  /// The signing (ES256) public key.
+  /// The signing (ML-DSA-65-ES256) public key.
   final SigningPublicKey signing;
 
   /// The encryption (HPKE-8) public key.

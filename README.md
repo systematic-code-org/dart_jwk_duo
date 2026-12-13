@@ -1,10 +1,10 @@
 # Dart JWK Duo
 
-Type-safe key pairs (ES256 signing, HPKE-8 post-quantum encryption), JWE wrapping and AES-256-GCM keys with a service-based API. All cryptography runs in [rust_jwk_duo](../rust_jwk_duo) through flutter_rust_bridge; secret key material stays in native handles (on the web: in wasm memory, see [Web](#web)). Platforms: macOS, Linux, iOS, Android, web (tested in Chrome).
+Type-safe key pairs (ML-DSA-65-ES256 signing and HPKE-8 encryption, both post-quantum hybrids), JWE wrapping and AES-256-GCM keys with a service-based API. All cryptography runs in [rust_jwk_duo](../rust_jwk_duo) through flutter_rust_bridge; secret key material stays in native handles (on the web: in wasm memory, see [Web](#web)). Platforms: macOS, Linux, iOS, Android, web (tested in Chrome).
 
 ## Key Types
 
-1. **SigningKeyPair** (ECDSA P-256, JWK `kty` `EC`, `alg` `ES256`) - for identity, authentication, and digital signatures
+1. **SigningKeyPair** (ML-DSA-65 + ECDSA P-256, JWK `kty` `AKP`, `alg` `ML-DSA-65-ES256`) - for identity, authentication, and digital signatures
 2. **EncryptionKeyPair** (ML-KEM-768 + P-256, JWK `kty` `AKP`, `alg` `HPKE-8`) - for wrapping data to a recipient
 3. **SymmetricKey** (AES-256-GCM) - for data encryption
 
@@ -13,8 +13,11 @@ Encryption) with the post-quantum hybrid suite HPKE-8 (draft-ietf-jose-hpke-pq-p
 SHAKE256, AEAD AES-256-GCM). Other JOSE libraries that support HPKE-8 can open it, and the conformance vectors
 include the draft's own example. The shared engine and format are documented in [rust_jwk_duo](../rust_jwk_duo).
 
-Signing stays ES256 (P-256) for now. The key types, JWK `alg` and the typed public keys below are where a
-post-quantum signing algorithm will slot in later.
+Signing is the JOSE composite `ML-DSA-65-ES256` (draft-ietf-jose-pq-composite-sigs, profiling RFC 10073): an
+ML-DSA-65 signature and an ECDSA P-256 signature over the same message representative, valid only if both verify.
+A signature is at most 3381 bytes (`CryptoSizes.mlDsa65Es256SignatureMaxLength`); the public key `pub` is 2017
+bytes. The conformance vectors include the draft's own example JWS. Two signatures of the same data differ (the
+ML-DSA half is hedged with fresh randomness).
 
 ## Features
 
@@ -31,7 +34,7 @@ post-quantum signing algorithm will slot in later.
 │                         dart_jwk_duo                            │
 ├─────────────────────────────────────────────────────────────────┤
 │  KeyDuo                                                         │
-│  ├── SigningKeyPair (ES256)          .publicKey: SigningPublicKey│
+│  ├── SigningKeyPair (ML-DSA-65-ES256) .publicKey: SigningPublicKey│
 │  │   ├── signBytes(data) → signature                           │
 │  │   └── verifyBytes(signature, data) → bool                   │
 │  └── EncryptionKeyPair (HPKE-8)   .publicKey: EncryptionPublicKey│
@@ -47,8 +50,7 @@ post-quantum signing algorithm will slot in later.
 ├─────────────────────────────────────────────────────────────────┤
 │  Public keys and encoding                                       │
 │  ├── SigningPublicKey, EncryptionPublicKey - canonical JWKs     │
-│  ├── PublicKeyDuo   - both, with the purpose in the JSON names  │
-│  └── HexCodec       - hex for signatures (lowercase, fixed)     │
+│  └── PublicKeyDuo   - both, with the purpose in the JSON names  │
 ├─────────────────────────────────────────────────────────────────┤
 │  Serialization                                                  │
 │  └── KeyDuoSerializer - Import/export JWK Set JSON             │
@@ -65,7 +67,7 @@ and its identity is its thumbprint.
 final SigningPublicKey signing = keyDuo.signingKeyPair.publicKey;
 final EncryptionPublicKey encryption = keyDuo.encryptionKeyPair.publicKey;
 
-signing.jwk;         // {"alg":"ES256","crv":"P-256","kty":"EC","x":"...","y":"..."}
+signing.jwk;         // {"alg":"ML-DSA-65-ES256","kty":"AKP","pub":"..."}   (about 2.7 KB)
 encryption.jwk;      // {"alg":"HPKE-8","kty":"AKP","pub":"..."}   (about 1.7 KB)
 encryption.thumbprint;  // 43-char base64url SHA-256: store and index this
 
@@ -132,7 +134,15 @@ final isValid = await VerificationService.verifySignatureWithPublicKey(
   signature: signature,
   data: data,
 );
+
+// Signature text: unpadded base64url over the UTF-8 bytes, at most 4508 characters
+final String text = await keyDuo.signString('hello');
+final bool ok = await keyDuo.verifySignatureString('hello', text);
 ```
+
+`verifyBytes` returns `false` for any malformed signature. `verifySignatureString` throws `FormatException` for
+text that is not unpadded base64url or is longer than any signature can be, and otherwise returns whether it
+verifies.
 
 ### Wrap to a Recipient's Public Key
 
@@ -240,9 +250,8 @@ call `dispose()` on `SigningKeyPair`, `EncryptionKeyPair`, `SymmetricKey` and `K
 
 ## Migrating from 3.x
 
-4.0 replaces the encryption key and format and the public key encoding. Nothing from 3.x is read: there is no
-migration path for 3.x ciphertexts or encryption keys (regenerate them). Signing keys are unchanged; a 3.x JWK
-Set is rejected only because of its encryption key.
+4.0 replaces both keys, the encryption format, the signature format and the public key encoding. Nothing from
+3.x is read: there is no migration path for 3.x keys, ciphertexts or signatures (regenerate them).
 
 | 3.x | 4.0 | Rust |
 |---|---|---|
@@ -252,6 +261,12 @@ Set is rejected only because of its encryption key.
 | `IKeyPair.exportPublicKeyRaw/exportPublicKeySec1Hex`, `importPublicKeyRaw/importPublicKeySec1Hex` | removed: `.publicKey` and `importPublicKey(typed key)` on each pair type | `public_key()`, `import_public_key` |
 | `PublicKeyDuo(...)` with hex, JSON `signingPublicKeyHex`/`encryptionPublicKeyHex` | typed keys; JSON `signingPublicKey`/`encryptionPublicKey` hold JWK objects; `fromJson` is now `static Future` | `PublicKeyDuo` |
 | `KeyDuoSerializer.extract*PublicKeySec1Hex` | `extractSigningPublicKey`, `extractEncryptionPublicKey` | `extract_*_public_key` |
+| Signing key P-256, `alg` `ES256`, `kty` `EC` | ML-DSA-65 + P-256, `alg` `ML-DSA-65-ES256`, `kty` `AKP` | `jwk_algorithm::ML_DSA_65_ES256` |
+| `signBytes` → 64-byte P1363 `r \|\| s` | at most 3381 bytes: ML-DSA-65 signature (3309) then DER ECDSA | `sign_bytes` |
+| `signString` / `verifySignatureString` with hex | unpadded base64url; also on `SigningKeyPair` | `sign_string` / `verify_signature_string` |
+| `HexCodec` | removed: nothing uses hex | removed |
+| `JwkKeyType.ec`, `JwkAlgorithm.es256`, `JwkCurve`, `CryptoSizes.ecdsaP256SignatureLength` | `JwkAlgorithm.mlDsa65Es256`, `CryptoSizes.mlDsa65Es256*` | `constants` |
+| `ValidationService.validateEcdsaKey` | `validateSigningKey` | `validate_signing_key` |
 | `ValidationService.validateEcdhKey` | `validateEncryptionKey` (HPKE-8 is not ECDH) | `validate_encryption_key` |
 | `ValidationService.extractPublicKeyFields` (synchronous) | a `Future`; it keeps `pub` (AKP) | `extract_public_key_fields` |
 | `VerificationService.verifySignatureWithPublicKeySec1Hex` | `verifySignatureWithPublicKey(publicKey: SigningPublicKey, ...)` | `verify_signature_with_public_key` |
@@ -334,9 +349,8 @@ non-zero if any fails (`all` runs each platform and reports every result). Logs 
 
 A missing prerequisite fails the platform with a message; nothing is skipped silently.
 
-**4.0 (HPKE-8), 2026-12-13**: host `dart test` 70 passed, with the conformance run asserting 416 cases run and 11
-skipped; web (`tool/verify.sh web`, headless Chrome): passed, interop 23 checks each way. iOS, Android and Linux
-were not re-run for 4.0.
+**4.0 (HPKE-8 and ML-DSA-65-ES256), 2026-12-13**: host `dart test` 67 passed, with the conformance run asserting
+173 cases run and 13 skipped; web (`tool/verify.sh web`, headless Chrome): passed, interop 23 checks each way. iOS, Android and Linux were not re-run for 4.0.
 
 **3.0, verified 2026-10-12** with `tool/verify.sh all`: host `dart test` 96 passed; the conformance run asserts 384 cases
 run and 8 skipped. Linux (Docker, `dart:3.11`, linux/amd64, run from an x86_64 macOS host): 96 passed.

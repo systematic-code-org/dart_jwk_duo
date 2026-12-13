@@ -5,10 +5,8 @@ library;
 class JwkKeyType {
   const JwkKeyType._();
   
-  /// Elliptic Curve key type (the ES256 signing key)
-  static const String ec = 'EC';
-
-  /// Algorithm Key Pair key type, RFC 9964 (the HPKE-8 encryption key)
+  /// Algorithm Key Pair key type, RFC 9964 (both keys: ML-DSA-65-ES256 signing,
+  /// HPKE-8 encryption)
   static const String akp = 'AKP';
 }
 
@@ -16,8 +14,10 @@ class JwkKeyType {
 class JwkAlgorithm {
   const JwkAlgorithm._();
   
-  /// ECDSA using P-256 and SHA-256
-  static const String es256 = 'ES256';
+  /// JOSE composite ML-DSA-65 + ECDSA P-256 with SHA-256
+  /// (draft-ietf-jose-pq-composite-sigs, RFC 10073). A signature is valid only
+  /// if both components verify.
+  static const String mlDsa65Es256 = 'ML-DSA-65-ES256';
   
   /// JOSE HPKE-8 (draft-ietf-jose-hpke-pq-pqt): KEM MLKEM768-P256, KDF
   /// SHAKE256, AEAD AES-256-GCM, Integrated Encryption.
@@ -33,14 +33,6 @@ class JwkUse {
   
   /// Encryption use
   static const String encryption = 'enc';
-}
-
-/// Elliptic curve names
-class JwkCurve {
-  const JwkCurve._();
-  
-  /// NIST P-256 curve
-  static const String p256 = 'P-256';
 }
 
 /// Cryptographic size constants (bytes unless noted)
@@ -65,6 +57,16 @@ class CryptoSizes {
   /// HPKE-8 encapsulated key (the JWE Encrypted Key part).
   static const int hpke8EncapsulatedKeyLength = 1153;
 
-  /// ECDSA P-256 signature length
-  static const int ecdsaP256SignatureLength = 64;
+  /// ML-DSA-65-ES256 public key (the JWK `pub`): ML-DSA-65 key (1952) + SEC1 P-256 (65).
+  static const int mlDsa65Es256PublicKeyLength = 2017;
+
+  /// ML-DSA-65-ES256 private key (the JWK `priv`): ML-DSA seed (32) + DER
+  /// ECPrivateKey without publicKey (51).
+  static const int mlDsa65Es256PrivateKeyLength = 83;
+
+  /// Largest ML-DSA-65-ES256 signature: ML-DSA-65 signature (3309) + DER ECDSA (at most 72).
+  static const int mlDsa65Es256SignatureMaxLength = 3381;
+
+  /// The same bound in unpadded base64url characters (signature text).
+  static const int mlDsa65Es256SignatureMaxBase64UrlLength = 4508;
 }

@@ -22,10 +22,10 @@ class ValidationService {
     rethrowAsDart(() => r.validateKeyDuoJwkStructure(setJson: encodeJsonArg(jwkSet)));
   }
 
-  /// Validate an ECDSA P-256 signing JWK.
+  /// Validate an ML-DSA-65-ES256 signing JWK (`kty` `AKP`, alg `ML-DSA-65-ES256`).
   ///
-  /// [requirePrivateKey] - Whether private key material (d) is required
-  static Future<void> validateEcdsaKey(Map<String, dynamic> keyData, {required bool requirePrivateKey}) async {
+  /// [requirePrivateKey] - Whether private key material (priv) is required
+  static Future<void> validateSigningKey(Map<String, dynamic> keyData, {required bool requirePrivateKey}) async {
     await ensureInitialized();
     rethrowAsDart(() => r.validateSigningKey(
         keyJson: encodeJsonArg(keyData), requirePrivate: requirePrivateKey));

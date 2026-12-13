@@ -1,17 +1,19 @@
-/// Type-safe wrapper for ECDSA P-256 signing key pairs.
+/// Type-safe wrapper for ML-DSA-65-ES256 signing key pairs.
 library;
 
 import 'dart:typed_data';
 import 'bridge/api.dart' as r;
+import 'constants.dart';
 import 'errors.dart';
 import 'exported_jwk.dart';
 import 'init.dart';
 import 'interfaces.dart';
 import 'public_key.dart';
 
-/// Type-safe wrapper for ECDSA P-256 signing key pairs (ES256).
+/// Type-safe wrapper for JOSE ML-DSA-65-ES256 signing key pairs: a composite of
+/// ML-DSA-65 and ECDSA P-256. A signature is valid only if both halves verify.
 ///
-/// Wraps a native handle; the private scalar never enters Dart.
+/// Wraps a native handle; the private key never enters Dart.
 class SigningKeyPair implements IKeyPair {
   SigningKeyPair._(this._r, this.publicKey);
   final r.RSigningKeyPair _r;
@@ -28,7 +30,9 @@ class SigningKeyPair implements IKeyPair {
   @override
   bool get hasPrivateKey => rethrowAsDart(() => r.signingHasPrivateKey(kp: _r));
 
-  /// Sign bytes with the private key. Returns a 64-byte P1363 `r || s`.
+  /// Sign bytes with the private key. The signature is at most
+  /// [CryptoSizes.mlDsa65Es256SignatureMaxLength] bytes; two signatures of the
+  /// same data differ (the ML-DSA half is hedged).
   ///
   /// Throws [StateError] on a public-only key pair.
   Future<Uint8List> signBytes(Uint8List data) async {
@@ -41,6 +45,23 @@ class SigningKeyPair implements IKeyPair {
   Future<bool> verifyBytes(Uint8List signature, Uint8List data) async {
     await ensureInitialized();
     return rethrowAsDart(() => r.verifyBytes(kp: _r, signature: signature, data: data));
+  }
+
+  /// Signs the UTF-8 bytes of [data]; returns the signature as unpadded base64url
+  /// (at most [CryptoSizes.mlDsa65Es256SignatureMaxBase64UrlLength] characters).
+  ///
+  /// Throws [StateError] on a public-only key pair.
+  Future<String> signString(String data) async {
+    await ensureInitialized();
+    return rethrowAsDart(() => r.signString(kp: _r, data: data));
+  }
+
+  /// Verifies a base64url [signature] (from [signString]) over the UTF-8 bytes of
+  /// [data]. Throws [FormatException] if [signature] is not unpadded base64url or
+  /// is longer than any signature can be; otherwise `false` if it does not verify.
+  Future<bool> verifySignatureString(String data, String signature) async {
+    await ensureInitialized();
+    return rethrowAsDart(() => r.verifySignatureString(kp: _r, data: data, signature: signature));
   }
 
   @override

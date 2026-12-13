@@ -81,7 +81,7 @@ Future<void> main() async {
     expect('script requests', hits['/pkg/dart_jwk_duo_bridge.js'], 3);
     expect('wasm requests', hits['/pkg/dart_jwk_duo_bridge_bg.wasm'], 2);
     expect('conformance', r['conformance'],
-        <String, Object>{'files': 10, 'run': 416, 'passed': 416, 'skipped': 11, 'failures': <String>[]});
+        <String, Object>{'files': 8, 'run': 173, 'passed': 173, 'skipped': 13, 'failures': <String>[]});
     expect('native bundle checked on web', r['interopChecks'], 23);
     expect('web bundle checked on native', await checkInteropBundle(r['interopBundle'] as String? ?? '{}'), 23);
     expect('distinctKeys', r['distinctKeys'], true);

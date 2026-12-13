@@ -23,4 +23,3 @@ flutter:
   # Copies made by tool/copy_conformance.sh (gitignored); run it before building.
   assets:
     - assets/conformance/jwk_duo/
-    - assets/conformance/wycheproof/
