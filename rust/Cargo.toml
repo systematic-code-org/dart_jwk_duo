@@ -7,7 +7,7 @@ edition = "2021"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-rust_jwk_duo = { git = "https://github.com/qtpi-bonding-org/rust_jwk_duo", rev = "28521fab1bbc68ec051269ff0ea09b2b3766c4e3" }
+rust_jwk_duo = { git = "https://github.com/systematic-code-org/rust_jwk_duo", rev = "cdc27372024a08c053f24f23e61ed6dfac7c6367" }
 flutter_rust_bridge = "=2.11.1"
 serde_json = "1"
 # Direct pin: libc 0.2.190 breaks `backtrace` on the iOS targets, so Cargo.lock must keep 0.2.180.

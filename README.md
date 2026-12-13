@@ -264,7 +264,7 @@ changes. `dart run` also runs the package's build hook, so it builds the host's 
 ## Requirements
 
 - Dart SDK ^3.11.0 (see `pubspec.yaml`; tested on 3.13.2) and, for apps, Flutter
-- A Rust toolchain (`rustup`, stable, 1.85 or newer); `hook/build.dart` builds the engine with cargo
+- A Rust toolchain (`rustup`, stable, 1.87 or newer); `hook/build.dart` builds the engine with cargo
 
 `await ensureInitialized()` loads the native library once; every facade method also calls it, so
 calling it yourself is only needed to surface load errors early. Key objects hold native handles:
