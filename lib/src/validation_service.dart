@@ -48,7 +48,7 @@ class ValidationService {
 
   /// Extract only the public members from a JWK map.
   ///
-  /// Returns a new map with whichever of kty, crv, x, y, pub, alg, use and kid
+  /// Returns a new map with whichever of kty, pub, alg, use and kid
   /// are present. Private key material is never copied. The member list is
   /// owned by rust_jwk_duo.
   static Future<Map<String, dynamic>> extractPublicKeyFields(Map<String, dynamic> key) async {

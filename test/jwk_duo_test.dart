@@ -197,6 +197,7 @@ void main() {
       final SigningKeyPair publicOnly = await SigningKeyPair.importPublicKey(keyDuo.signingKeyPair.publicKey);
       expect(await publicOnly.verifyBytes(signature, message), isTrue);
       await expectLater(publicOnly.signBytes(message), throwsA(isA<StateError>()));
+      await expectLater(publicOnly.signString('m'), throwsA(isA<StateError>()));
       publicOnly.dispose();
       keyDuo.dispose();
     });
@@ -208,6 +209,8 @@ void main() {
       expect(sig.length, lessThanOrEqualTo(CryptoSizes.mlDsa65Es256SignatureMaxBase64UrlLength));
       expect(await keyDuo.verifySignatureString('héllo', sig), isTrue);
       expect(await CryptoService.verifySignatureString('héllo', sig, keyDuo.signingKeyPair), isTrue);
+      final String viaService = await CryptoService.signString('héllo', keyDuo.signingKeyPair);
+      expect(await keyDuo.verifySignatureString('héllo', viaService), isTrue);
       expect(await keyDuo.verifySignatureString('hello', sig), isFalse);
       await expectLater(keyDuo.verifySignatureString('héllo', '$sig='), throwsA(isA<FormatException>()),
           reason: 'padding is not unpadded base64url');

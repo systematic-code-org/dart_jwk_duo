@@ -1,5 +1,5 @@
 name: dart_jwk_duo
-description: A JWK Set of exactly 2 EC P-256 key pairs (ECDSA signing + HPKE encryption), backed by the rust_jwk_duo library through flutter_rust_bridge.
+description: A JWK Set of two post-quantum hybrid key pairs (ML-DSA-65-ES256 signing, HPKE-8 encryption), backed by the rust_jwk_duo library through flutter_rust_bridge.
 version: 4.0.0
 homepage: https://github.com/yourusername/dart_jwk_duo
 repository: https://github.com/yourusername/dart_jwk_duo

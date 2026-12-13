@@ -16,6 +16,8 @@ Post-quantum encryption and signing, standard formats. rust_jwk_duo is pinned at
   is at most 3381 bytes (`CryptoSizes.mlDsa65Es256SignatureMaxLength`). 3.x signing keys and signatures are not read.
 - `signString` / `verifySignatureString` use unpadded base64url, not hex, and are also on `SigningKeyPair`.
   `verifySignatureString` throws `FormatException` for malformed or over-long text.
+- `calculateJwkThumbprint` accepts only AKP JWKs (`alg`, `kty`, `pub`); an EC JWK is an `ArgumentError`.
+  `ValidationService.extractPublicKeyFields` keeps `kty`, `pub`, `alg`, `use`, `kid` (no `crv`, `x`, `y`).
 - `HexCodec` is removed (signatures were its last use). `ValidationService.validateEcdsaKey` is now
   `validateSigningKey`. `JwkKeyType.ec`, `JwkAlgorithm.es256`, `JwkCurve` and
   `CryptoSizes.ecdsaP256SignatureLength` are removed; `JwkAlgorithm.mlDsa65Es256` and the

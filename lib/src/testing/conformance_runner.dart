@@ -26,7 +26,7 @@ const Map<String, int> _expectedCases = <String, int>{
   'jwk_duo/symmetric_open.json': 16,
 };
 
-/// Ops the README marks Rust-only: Dart 3.0 has no public `ExportedJwk`
+/// Ops the README marks Rust-only: Dart has no public `ExportedJwk`
 /// constructor. They are counted as skipped, never as passed.
 const Set<String> _rustOnlyOps = <String>{'exported_jwk.check'};
 

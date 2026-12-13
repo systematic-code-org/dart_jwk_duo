@@ -28,6 +28,9 @@ void main() {
   test('validateSigningKey', () async {
     await ValidationService.validateSigningKey(key(privateSet, 0), requirePrivateKey: true);
     await expectLater(ValidationService.validateSigningKey(key(publicSet, 0), requirePrivateKey: true), throwsFormatException);
+    await ValidationService.validateSigningKey(key(publicSet, 0), requirePrivateKey: false);
+    // The HPKE-8 key is not a signing key.
+    await expectLater(ValidationService.validateSigningKey(key(privateSet, 1), requirePrivateKey: true), throwsFormatException);
   });
 
   test('validateEncryptionKey', () async {
@@ -52,7 +55,7 @@ void main() {
     final Map<String, dynamic> out = await ValidationService.extractPublicKeyFields(key(privateSet, 0));
     expect(out.containsKey('priv'), isFalse);
     expect(out.keys, containsAll(<String>['kty', 'pub', 'alg', 'use', 'kid']));
-    expect(await ValidationService.extractPublicKeyFields(<String, dynamic>{'d': 'x'}), isEmpty);
+    expect(await ValidationService.extractPublicKeyFields(<String, dynamic>{'priv': 'x'}), isEmpty);
   });
 
   test('extractPublicKeySet', () async {

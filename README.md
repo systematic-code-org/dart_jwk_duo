@@ -265,6 +265,8 @@ call `dispose()` on `SigningKeyPair`, `EncryptionKeyPair`, `SymmetricKey` and `K
 | `signBytes` → 64-byte P1363 `r \|\| s` | at most 3381 bytes: ML-DSA-65 signature (3309) then DER ECDSA | `sign_bytes` |
 | `signString` / `verifySignatureString` with hex | unpadded base64url; also on `SigningKeyPair` | `sign_string` / `verify_signature_string` |
 | `HexCodec` | removed: nothing uses hex | removed |
+| `calculateJwkThumbprint` on an EC JWK | `ArgumentError`: only AKP keys (`alg`, `kty`, `pub`) | `calculate_jwk_thumbprint` |
+| `ValidationService.extractPublicKeyFields` keeps `crv`, `x`, `y` | keeps `kty`, `pub`, `alg`, `use`, `kid` only | `extract_public_key_fields` |
 | `JwkKeyType.ec`, `JwkAlgorithm.es256`, `JwkCurve`, `CryptoSizes.ecdsaP256SignatureLength` | `JwkAlgorithm.mlDsa65Es256`, `CryptoSizes.mlDsa65Es256*` | `constants` |
 | `ValidationService.validateEcdsaKey` | `validateSigningKey` | `validate_signing_key` |
 | `ValidationService.validateEcdhKey` | `validateEncryptionKey` (HPKE-8 is not ECDH) | `validate_encryption_key` |
@@ -379,7 +381,7 @@ environment variable if set (a path to the library); on macOS and Linux, the hoo
 
 ### Conformance on mobile (`example/conformance_app`)
 
-A Flutter app whose `integration_test` runs the same 11 vector files as `test/conformance_test.dart`
+A Flutter app whose `integration_test` runs the same vector files as `test/conformance_test.dart`
 through `runConformance`, loading them from the asset bundle, and asserts the same per-file and total
 counts (a truncated asset set fails). `tool/verify.sh` runs `example/conformance_app/tool/copy_conformance.sh` first: it copies
 the vectors from `../rust_jwk_duo/conformance` (or `JWK_DUO_CONFORMANCE_DIR`) into the gitignored

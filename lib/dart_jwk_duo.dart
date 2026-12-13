@@ -7,7 +7,7 @@ library dart_jwk_duo;
 // Constants and configuration
 export 'src/constants.dart';
 
-// Encoding — hex (signatures) and purpose-typed public keys (canonical JWKs)
+// Purpose-typed public keys (canonical JWKs)
 export 'src/public_key.dart' show SigningPublicKey, EncryptionPublicKey, PublicKeyDuo;
 
 // Core interfaces and DTOs
