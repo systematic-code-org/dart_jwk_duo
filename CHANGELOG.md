@@ -57,6 +57,8 @@ consumers need no sibling checkout; only the conformance tests read vectors from
 - Web support (wasm, stable Rust, no COOP/COEP headers), tested in Chrome. Apps run
   `dart run dart_jwk_duo:build_web` to get the wasm and JS files; see README "Web".
 - `testing.dart`: `createInteropBundle` and `checkInteropBundle`.
+- A `dart build cli` bundle finds its native library in `lib/` beside `bin/`, so a server image needs no
+  `DART_JWK_DUO_NATIVE_LIB` (tested on macOS by running a bundle copied away from its source tree).
 
 ### Changed - BREAKING
 

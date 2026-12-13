@@ -9,11 +9,12 @@ Future<void> loadBridge() async {
   if (override != null) {
     await JwkDuoRust.init(externalLibrary: ExternalLibrary.open(override));
   } else if (Platform.isMacOS || Platform.isLinux) {
+    // `dart build cli` bundle: the library sits in lib/ beside bin/.
     // dart test / dart run: use the build hook's output, as episutra does.
     // Inside a Flutter app the hook output cannot be located this way (see below).
-    File? lib;
+    File? lib = _bundledBesideExecutable();
     try {
-      lib = _hookOutput();
+      lib ??= _hookOutput();
     } on UnsupportedError {
       // Isolate.resolvePackageUriSync is unsupported under the Flutter engine
       // (a packaged macOS app, flutter_tester), where there is no hook output
@@ -27,8 +28,20 @@ Future<void> loadBridge() async {
   }
 }
 
+String get _libraryFileName =>
+    Platform.isMacOS ? 'libdart_jwk_duo_bridge.dylib' : 'libdart_jwk_duo_bridge.so';
+
+/// `dart build cli` writes `bundle/bin/<exe>` and `bundle/lib/<library>`.
+/// Under `dart run` and `dart test` the executable is the Dart VM, whose
+/// `../lib` has no such file.
+File? _bundledBesideExecutable() {
+  final File exe = File(Platform.resolvedExecutable);
+  final File lib = File.fromUri(exe.parent.parent.uri.resolve('lib/$_libraryFileName'));
+  return lib.existsSync() ? lib : null;
+}
+
 File? _hookOutput() {
-  final String name = Platform.isMacOS ? 'libdart_jwk_duo_bridge.dylib' : 'libdart_jwk_duo_bridge.so';
+  final String name = _libraryFileName;
   // Resolve against the package root, not the current directory, so it works
   // from any working directory and from dependent packages' tests.
   final Uri? libDir = Isolate.resolvePackageUriSync(Uri.parse('package:dart_jwk_duo/'));
