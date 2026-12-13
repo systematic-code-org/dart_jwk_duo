@@ -1,14 +1,14 @@
-/// Type-safe P-256 key pairs (ES256 signing, HPKE encryption), JWK import and
-/// export, and AES-256-GCM, over the rust_jwk_duo library via flutter_rust_bridge.
+/// Type-safe key pairs (ES256 signing, HPKE-8 post-quantum encryption), JWK
+/// import and export, JWE wrapping and AES-256-GCM, over the rust_jwk_duo
+/// library via flutter_rust_bridge.
 library dart_jwk_duo;
 
 // Constants and configuration
 export 'src/constants.dart';
 
-// Encoding — the single hex and public key encoding used throughout
+// Encoding — hex (signatures) and purpose-typed public keys (canonical JWKs)
 export 'src/hex_codec.dart';
-export 'src/sec1_public_key.dart';
-export 'src/public_key_hex.dart';
+export 'src/public_key.dart' show SigningPublicKey, EncryptionPublicKey, PublicKeyDuo;
 
 // Core interfaces and DTOs
 export 'src/interfaces.dart';

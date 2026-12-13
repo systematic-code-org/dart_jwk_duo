@@ -7,36 +7,22 @@ import 'errors.dart';
 import 'exported_jwk.dart';
 import 'init.dart';
 import 'interfaces.dart';
-import 'public_key_hex.dart';
-import 'sec1_public_key.dart';
+import 'public_key.dart';
 
 /// Type-safe wrapper for ECDSA P-256 signing key pairs (ES256).
 ///
 /// Wraps a native handle; the private scalar never enters Dart.
 class SigningKeyPair implements IKeyPair {
-  SigningKeyPair._(this._r, this._publicRaw);
+  SigningKeyPair._(this._r, this.publicKey);
   final r.RSigningKeyPair _r;
-  final Uint8List _publicRaw; // cached for synchronous distinctness checks
 
-  /// Import a public-only SigningKeyPair from SEC1 uncompressed hex.
-  ///
-  /// Takes a [SigningPublicKeyHex] rather than a bare `String` so that an
-  /// encryption key cannot be imported here by accident — the two are
-  /// byte-indistinguishable, so the type is the only thing that can tell them
-  /// apart.
-  ///
-  /// Throws [FormatException] if the bytes do not describe a point on P-256.
-  static Future<SigningKeyPair> importPublicKeySec1Hex(SigningPublicKeyHex sec1Hex) =>
-      importPublicKeyRaw(Sec1PublicKey.decodeHex(sec1Hex.value));
+  /// The public key, as a canonical JWK.
+  final SigningPublicKey publicKey;
 
-  /// Import a public-only SigningKeyPair from SEC1 uncompressed bytes.
-  ///
-  /// Throws [FormatException] if the length or tag is wrong, or if the bytes
-  /// do not describe a point on P-256.
-  static Future<SigningKeyPair> importPublicKeyRaw(Uint8List raw) async {
+  /// Import a public-only SigningKeyPair from a [SigningPublicKey].
+  static Future<SigningKeyPair> importPublicKey(SigningPublicKey key) async {
     await ensureInitialized();
-    return signingKeyPairFromHandle(
-        rethrowAsDart(() => r.signingImportPublicRaw(raw: Sec1PublicKey.validateRaw(raw))));
+    return signingKeyPairFromHandle(rethrowAsDart(() => r.signingImportPublicKey(jwk: key.jwk)));
   }
 
   @override
@@ -56,14 +42,6 @@ class SigningKeyPair implements IKeyPair {
     await ensureInitialized();
     return rethrowAsDart(() => r.verifyBytes(kp: _r, signature: signature, data: data));
   }
-
-  @override
-  Future<Uint8List> exportPublicKeyRaw() async => Uint8List.fromList(_publicRaw);
-
-  /// Export the public key as SEC1 uncompressed hex, typed as a signing key.
-  @override
-  Future<SigningPublicKeyHex> exportPublicKeySec1Hex() async =>
-      SigningPublicKeyHex(Sec1PublicKey.encodeHex(_publicRaw));
 
   @override
   Future<ExportedJwk> exportPrivateKey() async {
@@ -90,9 +68,6 @@ class SigningKeyPair implements IKeyPair {
 /// Internal (the barrel exports only [SigningKeyPair]): the native handle.
 r.RSigningKeyPair signingHandleOf(SigningKeyPair k) => k._r;
 
-/// Internal: the cached public key bytes. The returned buffer is shared, never mutate it.
-Uint8List signingPublicRawOf(SigningKeyPair k) => k._publicRaw;
-
 /// Internal: wraps a native signing handle.
 SigningKeyPair signingKeyPairFromHandle(r.RSigningKeyPair h) =>
-    SigningKeyPair._(h, Uint8List.fromList(r.signingPublicRaw(kp: h)));
+    SigningKeyPair._(h, signingPublicKeyFrom(r.signingPublicKey(kp: h)));

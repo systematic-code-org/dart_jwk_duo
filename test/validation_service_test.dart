@@ -48,11 +48,11 @@ void main() {
     await expectLater(ValidationService.validateEcdsaKey(bad, requirePrivateKey: true), throwsFormatException);
   });
 
-  test('extractPublicKeyFields drops private members', () {
-    final Map<String, dynamic> out = ValidationService.extractPublicKeyFields(key(privateSet, 0));
+  test('extractPublicKeyFields drops private members', () async {
+    final Map<String, dynamic> out = await ValidationService.extractPublicKeyFields(key(privateSet, 0));
     expect(out.containsKey('d'), isFalse);
     expect(out.keys, containsAll(<String>['kty', 'crv', 'x', 'y', 'kid']));
-    expect(ValidationService.extractPublicKeyFields(<String, dynamic>{'d': 'x'}), isEmpty);
+    expect(await ValidationService.extractPublicKeyFields(<String, dynamic>{'d': 'x'}), isEmpty);
   });
 
   test('extractPublicKeySet', () async {

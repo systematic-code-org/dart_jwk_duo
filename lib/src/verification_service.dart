@@ -8,7 +8,7 @@ import 'errors.dart';
 import 'init.dart';
 import 'key_duo.dart';
 import 'key_duo_serializer.dart';
-import 'public_key_hex.dart';
+import 'public_key.dart';
 import 'signing_key_pair.dart';
 import 'symmetric_key.dart';
 
@@ -16,14 +16,12 @@ import 'symmetric_key.dart';
 class VerificationService {
   /// Verify a signature given only the signer's SEC1 public key hex.
   ///
-  /// Throws [FormatException] if the hex is not a valid P-256 point.
-  static Future<bool> verifySignatureWithPublicKeySec1Hex({
-    required SigningPublicKeyHex publicKeySec1Hex,
+  static Future<bool> verifySignatureWithPublicKey({
+    required SigningPublicKey publicKey,
     required Uint8List signature,
     required Uint8List data,
   }) async {
-    final SigningKeyPair keyPair =
-        await SigningKeyPair.importPublicKeySec1Hex(publicKeySec1Hex);
+    final SigningKeyPair keyPair = await SigningKeyPair.importPublicKey(publicKey);
     try {
       return await keyPair.verifyBytes(signature, data);
     } finally {

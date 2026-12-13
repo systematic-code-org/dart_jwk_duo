@@ -1,4 +1,4 @@
-/// Cryptographic operations: HPKE encryption, AES-256-GCM, ECDSA signing.
+/// Cryptographic operations: JWE (HPKE-8) wrapping, AES-256-GCM, ECDSA signing.
 library;
 
 import 'dart:convert';
@@ -9,51 +9,55 @@ import 'encryption_key_pair.dart';
 import 'errors.dart';
 import 'hex_codec.dart';
 import 'init.dart';
+import 'public_key.dart';
 import 'signing_key_pair.dart';
 import 'symmetric_key.dart';
 
 /// Static cryptographic operations. All primitives run in rust_jwk_duo.
 class CryptoService {
   // ═══════════════════════════════════════════════════════════════════════════
-  // Asymmetric Operations - HPKE (RFC 9180), single shot, base mode
+  // Asymmetric Operations - JWE compact, JOSE HPKE-8
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// Encrypts [data] to [recipient]'s public key.
+  /// Largest [info] accepted by [wrap] and [unwrap], in bytes.
+  static const int maxInfoLength = 60 * 1024;
+
+  /// Encrypts [plaintext] to [recipient] and returns a JWE compact string:
+  /// `B64U(header).B64U(encapsulated key)..B64U(ciphertext).` with header
+  /// `{"alg":"HPKE-8","kid":<recipient thumbprint>}`.
   ///
-  /// The blob is `0x01 || enc(65) || ciphertext || tag`. [info] and [aad] are
-  /// bound into the encryption: decryption must pass the same values.
-  static Future<Uint8List> encrypt(
-    Uint8List data,
-    EncryptionKeyPair recipient, {
+  /// [info] is bound into the encryption but not sent: [unwrap] must pass the
+  /// same bytes. Other JOSE implementations use an empty [info]. Throws
+  /// [ArgumentError] if [info] is longer than [maxInfoLength].
+  static Future<String> wrap(
+    Uint8List plaintext,
+    EncryptionPublicKey recipient, {
     Uint8List? info,
-    Uint8List? aad,
   }) async {
     await ensureInitialized();
-    return Uint8List.fromList(rethrowAsDart(() => r.hpkeEncrypt(
-          data: data,
-          recipient: encryptionHandleOf(recipient),
+    return rethrowAsDart(() => r.jweWrap(
+          plaintext: plaintext,
+          recipientJwk: recipient.jwk,
           info: info ?? Uint8List(0),
-          aad: aad ?? Uint8List(0),
-        )));
+        ));
   }
 
-  /// Decrypts a blob produced by [encrypt].
+  /// Decrypts a JWE compact string made by [wrap] (or any HPKE-8 JWE).
   ///
-  /// Throws [StateError] if [recipient] is public-only, and
-  /// [FormatException] if [data] is malformed or authentication fails (wrong
-  /// key, [info] or [aad], or tampered data).
-  static Future<Uint8List> decrypt(
-    Uint8List data,
+  /// Throws [StateError] if [recipient] is public-only, [ArgumentError] if
+  /// [info] is too long, and [FormatException] if [jwe] is malformed, uses an
+  /// unsupported header, or fails authentication (wrong key or [info], or
+  /// tampered data). The header's `kid` is only a hint.
+  static Future<Uint8List> unwrap(
+    String jwe,
     EncryptionKeyPair recipient, {
     Uint8List? info,
-    Uint8List? aad,
   }) async {
     await ensureInitialized();
-    return Uint8List.fromList(rethrowAsDart(() => r.hpkeDecrypt(
-          data: data,
+    return Uint8List.fromList(rethrowAsDart(() => r.jweUnwrap(
+          jwe: jwe,
           recipient: encryptionHandleOf(recipient),
           info: info ?? Uint8List(0),
-          aad: aad ?? Uint8List(0),
         )));
   }
 
@@ -94,42 +98,6 @@ class CryptoService {
   // ═══════════════════════════════════════════════════════════════════════════
   // Convenience Methods (String-based)
   // ═══════════════════════════════════════════════════════════════════════════
-
-  /// Encrypts a UTF-8 string to [recipient]; returns base64.
-  static Future<String> encryptString(
-    String data,
-    EncryptionKeyPair recipient, {
-    Uint8List? info,
-    Uint8List? aad,
-  }) async {
-    await ensureInitialized();
-    return rethrowAsDart(() => r.hpkeEncryptString(
-          data: data,
-          recipient: encryptionHandleOf(recipient),
-          info: info ?? Uint8List(0),
-          aad: aad ?? Uint8List(0),
-        ));
-  }
-
-  /// Decrypts base64 produced by [encryptString] back to a string.
-  ///
-  /// Throws as [decrypt] does; also [FormatException] for anything but padded
-  /// standard base64 (URL-safe alphabet and missing padding are rejected) or
-  /// non-UTF-8 plaintext.
-  static Future<String> decryptString(
-    String base64Data,
-    EncryptionKeyPair recipient, {
-    Uint8List? info,
-    Uint8List? aad,
-  }) async {
-    await ensureInitialized();
-    return rethrowAsDart(() => r.hpkeDecryptString(
-          b64: base64Data,
-          recipient: encryptionHandleOf(recipient),
-          info: info ?? Uint8List(0),
-          aad: aad ?? Uint8List(0),
-        ));
-  }
 
   /// Signs a UTF-8 string; returns the signature as hex.
   static Future<String> signString(String data, SigningKeyPair signer) async {

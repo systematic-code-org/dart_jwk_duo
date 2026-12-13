@@ -27,9 +27,8 @@ Future<void> main() async {
 
   // Test public-only key pair verification (should throw StateError)
   print('\n4. Testing public-only key pair verification...');
-  final SigningKeyPair publicOnlySigningPair = await SigningKeyPair.importPublicKeyRaw(
-    await keyDuo.signing.exportPublicKeyRaw(),
-  );
+  final SigningKeyPair publicOnlySigningPair =
+      await SigningKeyPair.importPublicKey(keyDuo.signingKeyPair.publicKey);
   
   try {
     await VerificationService.verifySigningKeyPair(publicOnlySigningPair);

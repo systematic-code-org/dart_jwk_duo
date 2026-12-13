@@ -1,22 +1,25 @@
 # Dart JWK Duo
 
-Type-safe P-256 key pairs (ES256 signing, HPKE encryption) and AES-256-GCM keys with a service-based API. All cryptography runs in [rust_jwk_duo](../rust_jwk_duo) through flutter_rust_bridge; secret key material stays in native handles (on the web: in wasm memory, see [Web](#web)). Platforms: macOS, Linux, iOS, Android, web (tested in Chrome).
+Type-safe key pairs (ES256 signing, HPKE-8 post-quantum encryption), JWE wrapping and AES-256-GCM keys with a service-based API. All cryptography runs in [rust_jwk_duo](../rust_jwk_duo) through flutter_rust_bridge; secret key material stays in native handles (on the web: in wasm memory, see [Web](#web)). Platforms: macOS, Linux, iOS, Android, web (tested in Chrome).
 
 ## Key Types
 
-1. **SigningKeyPair** (ECDSA P-256 / ES256) - for identity, authentication, and digital signatures
-2. **EncryptionKeyPair** (P-256, JWK `alg` `HPKE-7`) - for HPKE (RFC 9180) encryption
+1. **SigningKeyPair** (ECDSA P-256, JWK `kty` `EC`, `alg` `ES256`) - for identity, authentication, and digital signatures
+2. **EncryptionKeyPair** (ML-KEM-768 + P-256, JWK `kty` `AKP`, `alg` `HPKE-8`) - for wrapping data to a recipient
 3. **SymmetricKey** (AES-256-GCM) - for data encryption
 
-Ciphertexts are HPKE (RFC 9180) but **not JWE**: the output is a library-specific blob
-(`0x01 || encapsulated key (65) || ciphertext || tag`), not a JOSE serialization, and a JWE library cannot
-open it. Only the key's `alg` name, `HPKE-7`, comes from JOSE (draft-ietf-jose-hpke-encrypt).
-The shared engine and format are documented in [rust_jwk_duo](../rust_jwk_duo).
+Wrapping produces a standard **JWE compact** string (JOSE HPKE, draft-ietf-jose-hpke-encrypt, Integrated
+Encryption) with the post-quantum hybrid suite HPKE-8 (draft-ietf-jose-hpke-pq-pqt: KEM MLKEM768-P256, KDF
+SHAKE256, AEAD AES-256-GCM). Other JOSE libraries that support HPKE-8 can open it, and the conformance vectors
+include the draft's own example. The shared engine and format are documented in [rust_jwk_duo](../rust_jwk_duo).
+
+Signing stays ES256 (P-256) for now. The key types, JWK `alg` and the typed public keys below are where a
+post-quantum signing algorithm will slot in later.
 
 ## Features
 
-- **Type Safety**: Separate types for signing vs encryption keys prevent compile-time errors
-- **RFC 7517 Compliant**: Standard JWK/JWKS format support
+- **Type Safety**: Separate types for signing vs encryption keys and public keys
+- **Standards only**: JWK (RFC 7517, RFC 9964 for `AKP`), JWK thumbprints (RFC 7638), JWE compact (RFC 7516)
 - **Native Crypto**: No cryptography in Dart; every call forwards to rust_jwk_duo
 - **Dynamic Key IDs**: Uses RFC 7638 JWK thumbprints for collision-free key rotation
 - **Service Architecture**: Clean separation between generation, validation, verification, and crypto operations
@@ -28,94 +31,65 @@ The shared engine and format are documented in [rust_jwk_duo](../rust_jwk_duo).
 │                         dart_jwk_duo                            │
 ├─────────────────────────────────────────────────────────────────┤
 │  KeyDuo                                                         │
-│  ├── SigningKeyPair (ECDSA P-256)                              │
+│  ├── SigningKeyPair (ES256)          .publicKey: SigningPublicKey│
 │  │   ├── signBytes(data) → signature                           │
 │  │   └── verifyBytes(signature, data) → bool                   │
-│  └── EncryptionKeyPair (P-256 HPKE)                            │
-│      └── HPKE (DHKEM P-256, HKDF-SHA256, AES-256-GCM)          │
+│  └── EncryptionKeyPair (HPKE-8)   .publicKey: EncryptionPublicKey│
 │                                                                 │
-│  Both pair types share one encoding surface (IKeyPair):        │
-│      exportPublicKeySec1Hex()  → 130-char hex, 04||x||y        │
-│      exportPublicKeyRaw()      → 65 bytes,     04||x||y        │
-│      importPublicKeySec1Hex()  → public-only pair   [static]   │
-│      importPublicKeyRaw()      → public-only pair   [static]   │
+│  Both pair types: importPublicKey(typed key) [static]          │
 ├─────────────────────────────────────────────────────────────────┤
 │  Services                                                       │
 │  ├── GenerationService - Generate new key pairs                │
 │  ├── ValidationService - Structural JWK format checks          │
 │  ├── VerificationService - Cryptographic roundtrip tests       │
-│  │   └── verifySignatureWithPublicKeySec1Hex()                 │
-│  └── CryptoService - Sign, verify, encrypt, decrypt operations │
+│  │   └── verifySignatureWithPublicKey()                        │
+│  └── CryptoService - Sign, verify, wrap, unwrap, symmetric     │
 ├─────────────────────────────────────────────────────────────────┤
-│  Encoding                                                       │
-│  ├── HexCodec       - The one hex encoding (lowercase, fixed)  │
-│  └── Sec1PublicKey  - The one public key encoding (SEC1 uncmp) │
+│  Public keys and encoding                                       │
+│  ├── SigningPublicKey, EncryptionPublicKey - canonical JWKs     │
+│  ├── PublicKeyDuo   - both, with the purpose in the JSON names  │
+│  └── HexCodec       - hex for signatures (lowercase, fixed)     │
 ├─────────────────────────────────────────────────────────────────┤
 │  Serialization                                                  │
 │  └── KeyDuoSerializer - Import/export JWK Set JSON             │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Public key encoding
+## Public keys
 
-This library speaks exactly **one** public key encoding, for both key types:
-**SEC1 uncompressed**, `04 || x || y` — 65 bytes, 130 hex characters.
-
-That is SEC1 §2.3.3, and identically ANSI X9.62, RFC 5480, TLS and OpenSSL. There is no second, tag-stripped "convenience"
-form, because having two encodings for the same value is how a key ends up
-stored in the wrong field.
-
-Two consequences worth internalising:
-
-- **`SigningKeyPair` and `EncryptionKeyPair` have identical encoding APIs.**
-  The export members live on the `IKeyPair` interface, so neither type can
-  drift ahead of the other. Choosing an encoding is never forced by which key
-  type you happen to hold.
-- **A signing public key and an encryption public key are indistinguishable
-  by inspection.** Same length, same tag, same alphabet — and each imports
-  happily as the other type, because both are just points on P-256. There is
-  a test pinning this so nobody later "optimises" by trying to sniff the type.
-
-## Telling signing and encryption apart
-
-Since the bytes can't tell you, the type system does.
+A public key is a **JWK**, held in canonical form: the RFC 7638 thumbprint members plus `alg`, sorted, no
+whitespace, no `kid` or `use`. The same key always gives the same string, so string equality is key equality,
+and its identity is its thumbprint.
 
 ```dart
-final signing    = await keyDuo.signingKeyPair.exportPublicKeySec1Hex();
-final encryption = await keyDuo.encryptionKeyPair.exportPublicKeySec1Hex();
-// signing    is SigningPublicKeyHex
-// encryption is EncryptionPublicKeyHex
+final SigningPublicKey signing = keyDuo.signingKeyPair.publicKey;
+final EncryptionPublicKey encryption = keyDuo.encryptionKeyPair.publicKey;
 
-await SigningKeyPair.importPublicKeySec1Hex(encryption);  // compile error
+signing.jwk;         // {"alg":"ES256","crv":"P-256","kty":"EC","x":"...","y":"..."}
+encryption.jwk;      // {"alg":"HPKE-8","kty":"AKP","pub":"..."}   (about 1.7 KB)
+encryption.thumbprint;  // 43-char base64url SHA-256: store and index this
+
+await SigningKeyPair.importPublicKey(encryption);  // compile error
 ```
 
-`SigningPublicKeyHex` and `EncryptionPublicKeyHex` are Dart extension types:
-they compile away entirely, so this costs nothing at runtime. Both implement
-`String`, so every `String` member works and either can be passed where a
-`String` is wanted — but never where the *other* key type is wanted.
-
-Coming back from storage, state the purpose once, explicitly:
+Coming back from storage, parse once, stating the purpose:
 
 ```dart
-final key = SigningPublicKeyHex(row['signing_public_key_hex'] as String);
+final key = await EncryptionPublicKey.parse(row['encryption_public_key'] as String);
 ```
 
-That call validates the encoding — 130 characters, `04` tag. It cannot check
-that the point is on the curve, because that needs the native
-library; `importPublicKeySec1Hex` does that. So holding a `SigningPublicKeyHex`
-means *well-formed and declared to be a signing key*, not *verified to be a
-valid point*.
+`parse` checks the key itself (the point is on the curve; the ML-KEM key is well formed), canonicalises it, and
+refuses private members and the other kind of key: each key names its algorithm, so an encryption key cannot
+be read as a signing key or the other way round.
 
-For both keys at once, use `PublicKeyDuo` rather than two loose strings — its
-slots are typed, so the arguments cannot be transposed, and it refuses to hold
-the same key twice:
+For both keys at once, use `PublicKeyDuo` rather than two loose values. Its slots are typed, and across the
+wire the member names carry the purpose:
 
 ```dart
 final duo = await keyDuo.exportPublicKeyDuo();
-duo.toJson();  // {"signingPublicKeyHex": "...", "encryptionPublicKeyHex": "..."}
+duo.toJson();  // {"signingPublicKey": {...JWK...}, "encryptionPublicKey": {...JWK...}}
+final back = await PublicKeyDuo.fromJson(json);
 ```
-
-Across the wire, where types are gone, those field names carry the purpose.
 
 ## Usage
 
@@ -149,49 +123,40 @@ final publicKeyDuo = await serializer.importPublicKeyDuoJwk(publicJwkSetJson);
 ### Sign and Verify
 
 ```dart
-// Sign data
 final signature = await keyDuo.signingKeyPair.signBytes(data);
-
-// Verify signature
 final isValid = await keyDuo.signingKeyPair.verifyBytes(signature, data);
 
-// Export public key as SEC1 hex (for auth tokens, identifiers)
-final signingPublicKeyHex =
-    await keyDuo.signingKeyPair.exportPublicKeySec1Hex();
-// Returns 130-char hex string: '04' || x || y
-```
-
-### Verify Signature with Public Key Hex
-
-```dart
-// Import public key from SEC1 hex and verify signature
-final keyPair =
-    await SigningKeyPair.importPublicKeySec1Hex(signingPublicKeyHex);
-final isValid = await keyPair.verifyBytes(signature, data);
-
-// Or use the VerificationService convenience method
-final isValid = await VerificationService.verifySignatureWithPublicKeySec1Hex(
-  publicKeySec1Hex: signingPublicKeyHex,
+// With only the signer's public key
+final isValid = await VerificationService.verifySignatureWithPublicKey(
+  publicKey: signingPublicKey,
   signature: signature,
   data: data,
 );
 ```
 
-### Encrypt to a Recipient's Public Key
+### Wrap to a Recipient's Public Key
 
-Encryption is symmetric with signing: encrypting needs only the recipient's
-public key, exactly as verifying needs only the signer's public key.
+Wrapping needs only the recipient's public key, exactly as verifying needs only the signer's public key.
 
 ```dart
-// Sender holds nothing but the recipient's SEC1 hex
-final recipient =
-    await EncryptionKeyPair.importPublicKeySec1Hex(encryptionPublicKeyHex);
-final ciphertext = await CryptoService.encrypt(data, recipient);
+// Sender holds nothing but the recipient's public key
+final recipient = await EncryptionPublicKey.parse(storedJwk);
+final String jwe = await CryptoService.wrap(dataKey, recipient, info: info);
 
-// Only the holder of the private key can read it
-final plaintext =
-    await CryptoService.decrypt(ciphertext, myKeyDuo.encryptionKeyPair);
+// Only the holder of the private key can open it
+final Uint8List dataKey = await CryptoService.unwrap(jwe, myKeyDuo.encryptionKeyPair, info: info);
 ```
+
+- The JWE header is `{"alg":"HPKE-8","kid":<recipient thumbprint>}`. `kid` is only a hint: unwrapping with the
+  wrong key fails authentication.
+- `info` is bound into the encryption but not sent: `unwrap` must pass the same bytes. Use it to tie a JWE to its
+  purpose (say, which note or vault key it carries). Other JOSE libraries use an empty `info`. At most
+  `CryptoService.maxInfoLength` bytes (60 KiB); longer throws `ArgumentError`.
+- A wrong key or `info`, a tampered JWE, or a malformed one throws `FormatException`. Unwrapping with a
+  public-only pair throws `StateError`.
+- Unknown header members are ignored, as RFC 7516 requires. `enc`, `ek`, `psk_id`, `zip` and `crit` are refused:
+  Integrated Encryption has no `enc`, and this library supports no extensions.
+- HPKE-8 suits small payloads such as data keys: encrypt bulk data with a `SymmetricKey` and wrap the key.
 
 ### Validation and Verification
 
@@ -273,7 +238,28 @@ call `dispose()` on `SigningKeyPair`, `EncryptionKeyPair`, `SymmetricKey` and `K
 `rust/Cargo.toml` pins `rust_jwk_duo` by git rev; cargo fetches it, so consumers need no sibling checkout
 (only network access on the first build). Only the conformance tests need a sibling checkout (see Tests below).
 
+## Migrating from 3.x
+
+4.0 replaces the encryption key and format and the public key encoding. Nothing from 3.x is read: there is no
+migration path for 3.x ciphertexts or encryption keys (regenerate them). Signing keys are unchanged; a 3.x JWK
+Set is rejected only because of its encryption key.
+
+| 3.x | 4.0 | Rust |
+|---|---|---|
+| Encryption key P-256, `alg` `HPKE-7`, `kty` `EC` | ML-KEM-768 + P-256, `alg` `HPKE-8`, `kty` `AKP` (RFC 9964) | `jwk_algorithm::HPKE8` |
+| `CryptoService.encrypt/decrypt/encryptString/decryptString`, same on `KeyDuo` | removed: `CryptoService.wrap(plaintext, EncryptionPublicKey, {info})` → JWE compact `String`, `CryptoService.unwrap(jwe, EncryptionKeyPair, {info})`; `KeyDuo.wrap/unwrap`. No `aad`: the JWE header is the AAD | `CryptoService::wrap/unwrap` |
+| `Sec1PublicKey`, `SigningPublicKeyHex`, `EncryptionPublicKeyHex` | removed: `SigningPublicKey`, `EncryptionPublicKey` (canonical JWK, `thumbprint`, `parse`) | `SigningPublicKey`, `EncryptionPublicKey` |
+| `IKeyPair.exportPublicKeyRaw/exportPublicKeySec1Hex`, `importPublicKeyRaw/importPublicKeySec1Hex` | removed: `.publicKey` and `importPublicKey(typed key)` on each pair type | `public_key()`, `import_public_key` |
+| `PublicKeyDuo(...)` with hex, JSON `signingPublicKeyHex`/`encryptionPublicKeyHex` | typed keys; JSON `signingPublicKey`/`encryptionPublicKey` hold JWK objects; `fromJson` is now `static Future` | `PublicKeyDuo` |
+| `KeyDuoSerializer.extract*PublicKeySec1Hex` | `extractSigningPublicKey`, `extractEncryptionPublicKey` | `extract_*_public_key` |
+| `ValidationService.extractPublicKeyFields` (synchronous) | a `Future`; it keeps `pub` (AKP) | `extract_public_key_fields` |
+| `VerificationService.verifySignatureWithPublicKeySec1Hex` | `verifySignatureWithPublicKey(publicKey: SigningPublicKey, ...)` | `verify_signature_with_public_key` |
+| `KeyDuo(...)` throws if both halves share a public key | no check: the key types differ, so they cannot | `KeyDuo::new` (infallible) |
+| `JwkAlgorithm.hpke7`, `CryptoSizes.sec1UncompressedTag`, `ecP256Sec1PublicKey(Hex)Length` | `JwkAlgorithm.hpke8`, `JwkKeyType.akp`, `CryptoSizes.hpke8PublicKeyLength` and friends | `constants` |
+
 ## Migrating from 2.x
+
+Migrate to 3.x first with this table, then to 4.0 with the one above.
 
 Everything not listed as removed keeps its 2.x name. "Rust" names are in the
 [rust_jwk_duo README](../rust_jwk_duo/README.md#parity-table-dart_jwk_duo-200-to-rust_jwk_duo).
@@ -347,7 +333,10 @@ non-zero if any fails (`all` runs each platform and reports every result). Logs 
 
 A missing prerequisite fails the platform with a message; nothing is skipped silently.
 
-**Verified 2026-10-12** with `tool/verify.sh all`: host `dart test` 96 passed; the conformance run asserts 384 cases
+**4.0 (HPKE-8), 2026-12-13**: host `dart test` 70 passed, with the conformance run asserting 416 cases run and 11
+skipped; web: see the CHANGELOG. iOS, Android and Linux were not re-run for 4.0.
+
+**3.0, verified 2026-10-12** with `tool/verify.sh all`: host `dart test` 96 passed; the conformance run asserts 384 cases
 run and 8 skipped. Linux (Docker, `dart:3.11`, linux/amd64, run from an x86_64 macOS host): 96 passed.
 Not run: linux/arm64 or a non-Docker Linux host, Android arm64-v8a and armeabi-v7a, any physical device.
 

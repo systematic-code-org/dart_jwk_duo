@@ -9,7 +9,7 @@ import 'signing_key_pair.dart';
 import 'encryption_key_pair.dart';
 import 'crypto_service.dart';
 import 'hex_codec.dart';
-import 'public_key_hex.dart';
+import 'public_key.dart';
 
 /// Container holding both signing and encryption key pairs.
 /// 
@@ -27,14 +27,7 @@ class KeyDuo implements IKeyDuo {
     required SigningKeyPair signing,
     required EncryptionKeyPair encryption,
   }) : _signing = signing,
-       _encryption = encryption {
-    if (_sameBytes(signingPublicRawOf(_signing), encryptionPublicRawOf(_encryption))) {
-      throw ArgumentError(
-        'Signing and encryption public keys are identical. One key has been '
-        'placed in both fields; they must come from different key pairs.',
-      );
-    }
-  }
+       _encryption = encryption;
   final SigningKeyPair _signing;
   final EncryptionKeyPair _encryption;
 
@@ -52,14 +45,11 @@ class KeyDuo implements IKeyDuo {
 
   /// Export both public keys as a typed [PublicKeyDuo].
   ///
-  /// Prefer this over exporting the two hex strings separately: the slots are
+  /// Prefer this over exporting the two keys separately: the slots are
   /// typed, so the pair cannot be assembled with the arguments transposed or
   /// with the same key in both fields.
   Future<PublicKeyDuo> exportPublicKeyDuo() async {
-    return PublicKeyDuo(
-      signing: await _signing.exportPublicKeySec1Hex(),
-      encryption: await _encryption.exportPublicKeySec1Hex(),
-    );
+    return PublicKeyDuo(signing: _signing.publicKey, encryption: _encryption.publicKey);
   }
 
   /// Encrypt data to this KeyDuo's own encryption key
@@ -73,8 +63,8 @@ class KeyDuo implements IKeyDuo {
   /// [aad] - Optional associated data; decryption must pass the same value
   ///
   /// Returns encrypted bytes.
-  Future<Uint8List> encrypt(Uint8List data, {Uint8List? info, Uint8List? aad}) async {
-    return await CryptoService.encrypt(data, _encryption, info: info, aad: aad);
+  Future<String> wrap(Uint8List data, {Uint8List? info}) async {
+    return await CryptoService.wrap(data, _encryption.publicKey, info: info);
   }
 
   /// Decrypt data with this KeyDuo's encryption key
@@ -85,8 +75,8 @@ class KeyDuo implements IKeyDuo {
   ///
   /// Returns decrypted bytes.
   /// Throws [StateError] if KeyDuo has no private key.
-  Future<Uint8List> decrypt(Uint8List data, {Uint8List? info, Uint8List? aad}) async {
-    return await CryptoService.decrypt(data, _encryption, info: info, aad: aad);
+  Future<Uint8List> unwrap(String jwe, {Uint8List? info}) async {
+    return await CryptoService.unwrap(jwe, _encryption, info: info);
   }
 
   /// Sign data with this KeyDuo's signing key
@@ -119,10 +109,6 @@ class KeyDuo implements IKeyDuo {
   /// [data] - The string to encrypt
   /// 
   /// Returns base64-encoded encrypted data.
-  Future<String> encryptString(String data, {Uint8List? info, Uint8List? aad}) async {
-    return await CryptoService.encryptString(data, _encryption, info: info, aad: aad);
-  }
-  
   /// Decrypt base64 string
   /// 
   /// Convenience method for string decryption.
@@ -130,10 +116,6 @@ class KeyDuo implements IKeyDuo {
   /// [base64Data] - Base64-encoded encrypted data
   /// 
   /// Returns decrypted string. Throws [FormatException] unless [base64Data] is padded standard base64.
-  Future<String> decryptString(String base64Data, {Uint8List? info, Uint8List? aad}) async {
-    return await CryptoService.decryptString(base64Data, _encryption, info: info, aad: aad);
-  }
-  
   /// Sign string, return hex signature
   /// 
   /// Convenience method for string signing.
@@ -168,12 +150,4 @@ class KeyDuo implements IKeyDuo {
     _signing.dispose();
     _encryption.dispose();
   }
-}
-
-bool _sameBytes(Uint8List a, Uint8List b) {
-  if (a.length != b.length) return false;
-  for (int i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
 }

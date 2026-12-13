@@ -23,7 +23,7 @@ class ExportedJwk {
   /// Key identifier (kid) - RFC 7638 JWK thumbprint used for key lookup
   final String keyId;
 
-  /// Algorithm (alg): `ES256` for signing keys, `HPKE-7` for encryption keys
+  /// Algorithm (alg): `ES256` for signing keys, `HPKE-8` for encryption keys
   final String alg;
 
   /// Public key use (use) - either 'sig' for signing or 'enc' for encryption
@@ -42,17 +42,17 @@ class ExportedJwk {
 
   /// Creates a public-only version of this ExportedJwk.
   ///
-  /// Copies kty, crv, x, y, kid, alg and use.
+  /// Copies the public members (EC: kty, crv, x, y; AKP: kty, pub) and kid,
+  /// alg and use.
   ExportedJwk toPublicOnly() {
-    if (_keyData['kty'] != JwkKeyType.ec) {
-      throw const FormatException('Unknown key type');
-    }
+    final List<String> members = switch (_keyData['kty']) {
+      JwkKeyType.ec => const <String>['kty', 'crv', 'x', 'y'],
+      JwkKeyType.akp => const <String>['kty', 'pub'],
+      _ => throw const FormatException('Unknown key type'),
+    };
 
     final Map<String, dynamic> publicKeyData = <String, dynamic>{
-      'kty': _keyData['kty'],
-      'crv': _keyData['crv'],
-      'x': _keyData['x'],
-      'y': _keyData['y'],
+      for (final String m in members) m: _keyData[m],
     };
 
     if (publicKeyData.containsValue(null)) {

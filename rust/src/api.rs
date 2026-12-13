@@ -21,6 +21,10 @@ type R<T> = Result<T, RError>;
 #[frb(opaque)] pub struct REncryptionKeyPair(pub(crate) j::EncryptionKeyPair);
 #[frb(opaque)] pub struct RSymmetricKey(pub(crate) j::SymmetricKey);
 #[frb(non_opaque)] pub struct RDuoParts { pub signing: RSigningKeyPair, pub encryption: REncryptionKeyPair }
+/// A public key in canonical JWK form, with its RFC 7638 thumbprint.
+#[frb(non_opaque)] pub struct RPublicKey { pub jwk: String, pub thumbprint: String }
+fn signing_public(k: j::SigningPublicKey) -> RPublicKey { RPublicKey { jwk: k.jwk().to_string(), thumbprint: k.thumbprint().to_string() } }
+fn encryption_public(k: j::EncryptionPublicKey) -> RPublicKey { RPublicKey { jwk: k.jwk().to_string(), thumbprint: k.thumbprint().to_string() } }
 fn parts(d: j::KeyDuo) -> RDuoParts { let (s, e) = d.into_parts(); RDuoParts { signing: RSigningKeyPair(s), encryption: REncryptionKeyPair(e) } }
 fn jwk_string(e: j::ExportedJwk) -> String { serde_json::Value::Object(e.to_json()).to_string() }
 fn json_value(s: &str) -> R<serde_json::Value> { serde_json::from_str(s).map_err(|_| RError { kind: RErrorKind::Format, message: "Invalid JSON format".into() }) }
@@ -30,15 +34,19 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 
 // meta
 #[frb(sync)] pub fn format_version() -> u32 { j::constants::FORMAT_VERSION }
+#[frb(sync)] pub fn max_info_length() -> usize { j::crypto_service::MAX_INFO_LENGTH }
+// public keys (canonical JWK strings)
+#[frb(sync)] pub fn signing_public_key_parse(jwk: String) -> Result<RPublicKey, RError> { Ok(signing_public(j::SigningPublicKey::parse(&jwk)?)) }
+#[frb(sync)] pub fn encryption_public_key_parse(jwk: String) -> Result<RPublicKey, RError> { Ok(encryption_public(j::EncryptionPublicKey::parse(&jwk)?)) }
 // generation / import (GenerationService, KeyDuoSerializer, key pairs)
 #[frb(sync)] pub fn generate_key_duo() -> RDuoParts { parts(j::GenerationService::generate_key_duo()) }
 #[frb(sync)] pub fn import_key_duo_jwk(json: String) -> Result<RDuoParts, RError> { Ok(parts(j::KeyDuoSerializer::import_key_duo_jwk(&json)?)) }
 #[frb(sync)] pub fn import_public_key_duo_jwk(json: String) -> Result<RDuoParts, RError> { Ok(parts(j::KeyDuoSerializer::import_public_key_duo_jwk(&json)?)) }
-#[frb(sync)] pub fn signing_import_public_raw(raw: Vec<u8>) -> Result<RSigningKeyPair, RError> { Ok(RSigningKeyPair(j::SigningKeyPair::import_public_key_raw(&raw)?)) }
-#[frb(sync)] pub fn encryption_import_public_raw(raw: Vec<u8>) -> Result<REncryptionKeyPair, RError> { Ok(REncryptionKeyPair(j::EncryptionKeyPair::import_public_key_raw(&raw)?)) }
+#[frb(sync)] pub fn signing_import_public_key(jwk: String) -> Result<RSigningKeyPair, RError> { Ok(RSigningKeyPair(j::SigningKeyPair::import_public_key(&j::SigningPublicKey::parse(&jwk)?))) }
+#[frb(sync)] pub fn encryption_import_public_key(jwk: String) -> Result<REncryptionKeyPair, RError> { Ok(REncryptionKeyPair(j::EncryptionKeyPair::import_public_key(&j::EncryptionPublicKey::parse(&jwk)?))) }
 // signing pair
 #[frb(sync)] pub fn signing_has_private_key(kp: &RSigningKeyPair) -> bool { kp.0.has_private_key() }
-#[frb(sync)] pub fn signing_public_raw(kp: &RSigningKeyPair) -> Vec<u8> { kp.0.export_public_key_raw().to_vec() }
+#[frb(sync)] pub fn signing_public_key(kp: &RSigningKeyPair) -> RPublicKey { signing_public(kp.0.public_key()) }
 #[frb(sync)] pub fn signing_key_id(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(kp.0.calculate_key_id()?) }
 #[frb(sync)] pub fn signing_export_private_jwk(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_private_key()?)) }
 #[frb(sync)] pub fn signing_export_public_jwk(kp: &RSigningKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_public_key()?)) }
@@ -51,14 +59,15 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 }
 // encryption pair
 #[frb(sync)] pub fn encryption_has_private_key(kp: &REncryptionKeyPair) -> bool { kp.0.has_private_key() }
-#[frb(sync)] pub fn encryption_public_raw(kp: &REncryptionKeyPair) -> Vec<u8> { kp.0.export_public_key_raw().to_vec() }
+#[frb(sync)] pub fn encryption_public_key(kp: &REncryptionKeyPair) -> RPublicKey { encryption_public(kp.0.public_key()) }
 #[frb(sync)] pub fn encryption_key_id(kp: &REncryptionKeyPair) -> Result<String, RError> { Ok(kp.0.calculate_key_id()?) }
 #[frb(sync)] pub fn encryption_export_private_jwk(kp: &REncryptionKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_private_key()?)) }
 #[frb(sync)] pub fn encryption_export_public_jwk(kp: &REncryptionKeyPair) -> Result<String, RError> { Ok(jwk_string(kp.0.export_public_key()?)) }
-#[frb(sync)] pub fn hpke_encrypt(data: Vec<u8>, recipient: &REncryptionKeyPair, info: Vec<u8>, aad: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(j::CryptoService::encrypt(&data, &recipient.0, &info, &aad)?) }
-#[frb(sync)] pub fn hpke_decrypt(data: Vec<u8>, recipient: &REncryptionKeyPair, info: Vec<u8>, aad: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(j::CryptoService::decrypt(&data, &recipient.0, &info, &aad)?) }
-#[frb(sync)] pub fn hpke_encrypt_string(data: String, recipient: &REncryptionKeyPair, info: Vec<u8>, aad: Vec<u8>) -> Result<String, RError> { Ok(j::CryptoService::encrypt_string(&data, &recipient.0, &info, &aad)?) }
-#[frb(sync)] pub fn hpke_decrypt_string(b64: String, recipient: &REncryptionKeyPair, info: Vec<u8>, aad: Vec<u8>) -> Result<String, RError> { Ok(j::CryptoService::decrypt_string(&b64, &recipient.0, &info, &aad)?) }
+// JWE compact, HPKE-8. The recipient of wrap is a public key JWK string.
+#[frb(sync)] pub fn jwe_wrap(plaintext: Vec<u8>, recipient_jwk: String, info: Vec<u8>) -> Result<String, RError> {
+    Ok(j::CryptoService::wrap(&plaintext, &j::EncryptionPublicKey::parse(&recipient_jwk)?, &info)?)
+}
+#[frb(sync)] pub fn jwe_unwrap(jwe: String, recipient: &REncryptionKeyPair, info: Vec<u8>) -> Result<Vec<u8>, RError> { Ok(j::CryptoService::unwrap(&jwe, &recipient.0, &info)?) }
 // symmetric
 #[frb(sync)] pub fn symmetric_generate() -> RSymmetricKey { RSymmetricKey(j::GenerationService::generate_symmetric_key()) }
 #[frb(sync)] pub fn symmetric_from_jwk(json: String) -> Result<RSymmetricKey, RError> { Ok(RSymmetricKey(j::SymmetricKey::from_jwk(&json)?)) }
@@ -72,6 +81,7 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 #[frb(sync)] pub fn validate_encryption_key(key_json: String, require_private: bool) -> Result<(), RError> { Ok(j::ValidationService::validate_encryption_key(&json_object(&key_json)?, require_private)?) }
 #[frb(sync)] pub fn validate_symmetric_key_jwk(key_json: String) -> Result<(), RError> { Ok(j::ValidationService::validate_symmetric_key_jwk(&json_object(&key_json)?)?) }
 #[frb(sync)] pub fn validate_no_private_key_material(set_json: String) -> Result<(), RError> { Ok(j::ValidationService::validate_no_private_key_material(&json_value(&set_json)?)?) }
+#[frb(sync)] pub fn extract_public_key_fields(key_json: String) -> Result<String, RError> { Ok(serde_json::Value::Object(j::ValidationService::extract_public_key_fields(&json_object(&key_json)?)).to_string()) }
 #[frb(sync)] pub fn extract_public_key_set(set_json: String) -> Result<String, RError> { Ok(j::ValidationService::extract_public_key_set(&json_value(&set_json)?)?.to_string()) }
 #[frb(sync)] pub fn validate_key_duo_jwk(set_json: String) -> Result<(), RError> { Ok(j::ValidationService::validate_key_duo_jwk(&set_json)?) }
 #[frb(sync)] pub fn validate_symmetric_key_jwk_string(json: String) -> Result<(), RError> { Ok(j::ValidationService::validate_symmetric_key_jwk_string(&json)?) }

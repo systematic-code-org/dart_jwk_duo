@@ -10,8 +10,7 @@ import '../init.dart';
 import '../jwk_thumbprint.dart';
 import '../key_duo.dart';
 import '../key_duo_serializer.dart';
-import '../public_key_hex.dart';
-import '../sec1_public_key.dart';
+import '../public_key.dart';
 import '../signing_key_pair.dart';
 import '../symmetric_key.dart';
 
@@ -19,14 +18,13 @@ import '../symmetric_key.dart';
 /// Mirrors the FILES table in rust_jwk_duo/tests/conformance_cases.rs.
 const Map<String, int> _expectedCases = <String, int>{
   'jwk_duo/hex.json': 8,
-  'jwk_duo/sec1.json': 9,
-  'jwk_duo/public_key_duo.json': 10,
-  'jwk_duo/thumbprint.json': 11,
+  'jwk_duo/public_key_duo.json': 16,
+  'jwk_duo/thumbprint.json': 15,
   'jwk_duo/jwk_set_valid.json': 4,
-  'jwk_duo/jwk_set_invalid.json': 35,
-  'jwk_duo/exported_jwk.json': 8,
-  'jwk_duo/signature_verify.json': 10,
-  'jwk_duo/hpke_open.json': 19,
+  'jwk_duo/jwk_set_invalid.json': 44,
+  'jwk_duo/exported_jwk.json': 11,
+  'jwk_duo/signature_verify.json': 11,
+  'jwk_duo/jwe_unwrap.json': 40,
   'jwk_duo/symmetric_open.json': 16,
   'wycheproof/ecdsa_secp256r1_sha256_p1363_test.json': 262,
 };
@@ -234,8 +232,6 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
       return HexCodec.encode(HexCodec.decode(_s(input, 'hex'), expectedLength: input['expected_len'] as int));
     case 'hex.encode':
       return HexCodec.encode(_fixtureHex(_s(input, 'bytes_hex')));
-    case 'sec1.decode_hex':
-      return HexCodec.encode(Sec1PublicKey.decodeHex(_s(input, 'hex')));
     case 'public_key_duo.from_json':
       // Dart's signature takes a Map, so a non-object cannot reach it; the
       // vectors still require the "not an object" case to be a format error.
@@ -243,7 +239,7 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
       if (json is! Map<String, dynamic>) {
         throw const FormatException('PublicKeyDuo JSON must be an object');
       }
-      return PublicKeyDuo.fromJson(json).toJson();
+      return (await PublicKeyDuo.fromJson(json)).toJson();
     case 'thumbprint':
       return await calculateJwkThumbprint(input['jwk'] as Map<String, dynamic>);
     case 'jwk_set.import_private':
@@ -252,17 +248,17 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
       return await _publicDuoJson(await const KeyDuoSerializer().importPublicKeyDuoJwk(_s(input, 'jwk_set')));
     case 'signature.verify':
       final SigningKeyPair key =
-          await SigningKeyPair.importPublicKeyRaw(Sec1PublicKey.decodeHex(_s(input, 'public_hex')));
+          await SigningKeyPair.importPublicKey(await SigningPublicKey.parse(_s(input, 'public_jwk')));
       try {
         return await key.verifyBytes(_fixtureHex(_s(input, 'signature_hex')), _b64(input, 'message_b64'));
       } finally {
         key.dispose();
       }
-    case 'crypto.decrypt':
+    case 'crypto.unwrap':
       final KeyDuo duo = await const KeyDuoSerializer().importKeyDuoJwk(_s(input, 'jwk_set'));
       try {
-        final Uint8List pt = await CryptoService.decrypt(_b64(input, 'blob_b64'), duo.encryptionKeyPair,
-            info: _b64(input, 'info_b64'), aad: _b64(input, 'aad_b64'));
+        final Uint8List pt =
+            await CryptoService.unwrap(_s(input, 'jwe'), duo.encryptionKeyPair, info: _b64(input, 'info_b64'));
         return base64.encode(pt);
       } finally {
         duo.dispose();
@@ -278,6 +274,22 @@ Future<Object?> _dispatch(String op, Map<String, dynamic> input) async {
     default:
       throw _RunnerError('unknown op $op');
   }
+}
+
+/// Wycheproof gives a SEC1 point; not every group has `publicKeyJwk`. The JWK
+/// is built from the x and y halves (and fails to parse if the point is not
+/// 65 bytes with the 04 tag), as the Rust runner does.
+String _jwkFromUncompressed(String hex) {
+  final Uint8List raw = _fixtureHex(hex);
+  final bool ok = raw.length == 65 && raw[0] == 4;
+  String b64u(List<int> b) => base64Url.encode(b).replaceAll('=', '');
+  return jsonEncode(<String, String>{
+    'kty': 'EC',
+    'crv': 'P-256',
+    'alg': 'ES256',
+    'x': ok ? b64u(raw.sublist(1, 33)) : '',
+    'y': ok ? b64u(raw.sublist(33, 65)) : '',
+  });
 }
 
 Future<Map<String, dynamic>> _publicDuoJson(KeyDuo duo) async {
@@ -303,8 +315,8 @@ Future<void> _runWycheproof(String file, Map<String, dynamic> doc, _Counter c, L
     final Map<String, dynamic> group = rawGroup as Map<String, dynamic>;
     SigningKeyPair? key;
     try {
-      key = await SigningKeyPair.importPublicKeyRaw(
-          _fixtureHex((group['publicKey'] as Map<String, dynamic>)['uncompressed'] as String));
+      key = await SigningKeyPair.importPublicKey(await SigningPublicKey.parse(
+          _jwkFromUncompressed((group['publicKey'] as Map<String, dynamic>)['uncompressed'] as String)));
     } on FormatException {
       key = null;
     }

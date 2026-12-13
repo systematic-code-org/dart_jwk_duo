@@ -12,6 +12,7 @@ import 'package:dart_jwk_duo/src/generation_service.dart';
 import 'package:dart_jwk_duo/src/verification_service.dart';
 import 'package:dart_jwk_duo/src/key_duo_serializer.dart';
 import 'package:dart_jwk_duo/src/interfaces.dart';
+import 'package:dart_jwk_duo/src/public_key.dart';
 
 // Property-based test iteration counts
 const int lightweightIterations = 3; // For fast operations (hashing, object creation)
@@ -20,6 +21,8 @@ const int expensiveIterations = 1;   // For slow operations (key generation) - k
 /// Members a 3.0 private/public JWK may carry. No `key_ops`, no `ext`.
 const Set<String> _privateMembers = <String>{'kty', 'crv', 'x', 'y', 'd', 'kid', 'alg', 'use'};
 const Set<String> _publicMembers = <String>{'kty', 'crv', 'x', 'y', 'kid', 'alg', 'use'};
+const Set<String> _akpPrivateMembers = <String>{'kty', 'pub', 'priv', 'kid', 'alg', 'use'};
+const Set<String> _akpPublicMembers = <String>{'kty', 'pub', 'kid', 'alg', 'use'};
 
 void main() {
   group('JWK Thumbprint (EC only)', () {
@@ -70,17 +73,19 @@ void main() {
           reason: 'exactly kty, crv, x, y, d, kid, alg, use');
     });
 
-    test('encryption key DTO carries kid, HPKE-7 and enc', () async {
+    test('encryption key DTO carries kid, HPKE-8 and enc', () async {
       final ExportedJwk export = await keyDuo.encryption.exportPrivateKey();
       expect(export.keyId, equals(await keyDuo.encryption.calculateKeyId()));
-      expect(export.alg, equals('HPKE-7'));
-      expect(export.alg, equals(JwkAlgorithm.hpke7));
+      expect(export.alg, equals('HPKE-8'));
+      expect(export.alg, equals(JwkAlgorithm.hpke8));
       expect(export.use, equals(JwkUse.encryption));
 
       final Map<String, dynamic> json = export.toJson();
-      expect(json['alg'], equals('HPKE-7'));
+      expect(json['alg'], equals('HPKE-8'));
       expect(json['use'], equals('enc'));
-      expect(json.keys.toSet(), equals(_privateMembers));
+      expect(json['kty'], equals(JwkKeyType.akp));
+      expect(json.keys.toSet(), equals(_akpPrivateMembers));
+      expect(export.toPublicOnly().toJson().keys.toSet(), equals(_akpPublicMembers));
       expect(json.containsKey('key_ops'), isFalse);
       expect(json.containsKey('ext'), isFalse);
     });
@@ -99,10 +104,11 @@ void main() {
       }
     });
 
-    test('exportPublicKey equals the private export without d', () async {
+    test('exportPublicKey equals the private export without d or priv', () async {
       for (final IKeyPair pair in <IKeyPair>[keyDuo.signing, keyDuo.encryption]) {
-        final Map<String, dynamic> expected =
-            (await pair.exportPrivateKey()).toJson()..remove('d');
+        final Map<String, dynamic> expected = (await pair.exportPrivateKey()).toJson()
+          ..remove('d')
+          ..remove('priv');
         final Map<String, dynamic> actual = (await pair.exportPublicKey()).toJson();
         expect(actual, equals(expected));
       }
@@ -143,8 +149,7 @@ void main() {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       expect(await VerificationService.verifySigningKeyPair(keyDuo.signingKeyPair), isTrue);
 
-      final SigningKeyPair publicOnly = await SigningKeyPair.importPublicKeyRaw(
-          await keyDuo.signingKeyPair.exportPublicKeyRaw());
+      final SigningKeyPair publicOnly = await SigningKeyPair.importPublicKey(keyDuo.signingKeyPair.publicKey);
       expect(publicOnly.hasPrivateKey, isFalse);
       await expectLater(
         VerificationService.verifySigningKeyPair(publicOnly),
@@ -177,48 +182,42 @@ void main() {
       final Uint8List message = Uint8List.fromList('m'.codeUnits);
       final Uint8List signature = await keyDuo.signingKeyPair.signBytes(message);
 
-      final SigningKeyPair publicOnly = await SigningKeyPair.importPublicKeyRaw(
-          await keyDuo.signingKeyPair.exportPublicKeyRaw());
+      final SigningKeyPair publicOnly = await SigningKeyPair.importPublicKey(keyDuo.signingKeyPair.publicKey);
       expect(await publicOnly.verifyBytes(signature, message), isTrue);
       await expectLater(publicOnly.signBytes(message), throwsA(isA<StateError>()));
       publicOnly.dispose();
       keyDuo.dispose();
     });
 
-    test('export public key as hex', () async {
+    test('public key is the canonical ES256 JWK', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
-      final SigningKeyPair signingKeyPair = keyDuo.signingKeyPair;
-
-      final String publicKeySec1Hex = await signingKeyPair.exportPublicKeySec1Hex();
-      expect(publicKeySec1Hex.length, equals(130));
-      expect(publicKeySec1Hex, matches(RegExp(r'^04[0-9a-f]+$')));
-
-      final Uint8List publicKeyRaw = await signingKeyPair.exportPublicKeyRaw();
-      expect(publicKeyRaw.length, equals(65));
-      expect(publicKeyRaw[0], equals(0x04));
+      final SigningPublicKey key = keyDuo.signingKeyPair.publicKey;
+      expect(key.toJson().keys.toList(), equals(<String>['alg', 'crv', 'kty', 'x', 'y']));
+      expect(key.alg, equals(JwkAlgorithm.es256));
+      expect(key.thumbprint, equals(await keyDuo.signingKeyPair.calculateKeyId()));
       keyDuo.dispose();
     });
   });
 
-  group('EncryptionKeyPair (HPKE P-256)', () {
+  group('EncryptionKeyPair (HPKE-8)', () {
     test('export includes correct metadata', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       final EncryptionKeyPair encryptionKeyPair = keyDuo.encryptionKeyPair;
 
       final ExportedJwk privateExport = await encryptionKeyPair.exportPrivateKey();
-      expect(privateExport.alg, equals('HPKE-7'));
+      expect(privateExport.alg, equals('HPKE-8'));
       expect(privateExport.use, equals(JwkUse.encryption));
       expect(privateExport.keyId, isNotEmpty);
 
       expect(await encryptionKeyPair.calculateKeyId(), equals(privateExport.keyId));
 
       final ExportedJwk publicExport = await encryptionKeyPair.exportPublicKey();
-      expect(publicExport.alg, equals('HPKE-7'));
+      expect(publicExport.alg, equals('HPKE-8'));
       expect(publicExport.use, equals(JwkUse.encryption));
       expect(publicExport.keyId, equals(privateExport.keyId));
 
-      expect(privateExport.toJson().containsKey('d'), isTrue);
-      expect(publicExport.toJson().containsKey('d'), isFalse);
+      expect(privateExport.toJson().containsKey('priv'), isTrue);
+      expect(publicExport.toJson().containsKey('priv'), isFalse);
       keyDuo.dispose();
     });
 
@@ -226,8 +225,7 @@ void main() {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       expect(await VerificationService.verifyEncryptionKeyPair(keyDuo.encryptionKeyPair), isTrue);
 
-      final EncryptionKeyPair publicOnly = await EncryptionKeyPair.importPublicKeyRaw(
-          await keyDuo.encryptionKeyPair.exportPublicKeyRaw());
+      final EncryptionKeyPair publicOnly = await EncryptionKeyPair.importPublicKey(keyDuo.encryptionKeyPair.publicKey);
       expect(publicOnly.hasPrivateKey, isFalse);
       await expectLater(
         VerificationService.verifyEncryptionKeyPair(publicOnly),
@@ -251,28 +249,29 @@ void main() {
       expect(signingExport.use, equals(JwkUse.signature));
 
       final ExportedJwk encryptionExport = await keyDuo.encryption.exportPrivateKey();
-      expect(encryptionExport.alg, equals('HPKE-7'));
+      expect(encryptionExport.alg, equals('HPKE-8'));
       expect(encryptionExport.use, equals(JwkUse.encryption));
 
       expect(signingExport.keyId, isNot(equals(encryptionExport.keyId)),
              reason: 'Signing and encryption keys must have different key IDs');
-      expect(await keyDuo.signing.exportPublicKeySec1Hex(),
-          isNot(equals(await keyDuo.encryption.exportPublicKeySec1Hex())));
       keyDuo.dispose();
     });
 
-    test('generation uses P-256 EC keys with all components', () async {
+    test('generation uses a P-256 EC signing key and an HPKE-8 AKP encryption key', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
-      for (final IKeyPair pair in <IKeyPair>[keyDuo.signing, keyDuo.encryption]) {
-        final Map<String, dynamic> json = (await pair.exportPrivateKey()).toJson();
-        expect(json['kty'], equals(JwkKeyType.ec));
-        expect(json['crv'], equals(JwkCurve.p256));
-        for (final String m in <String>['x', 'y', 'd']) {
-          expect(json.containsKey(m), isTrue, reason: 'EC private key must contain $m');
-          expect(base64Url.decode(base64Url.normalize(json[m] as String)).length, equals(32),
-              reason: '$m is exactly 32 bytes');
-        }
+      final Map<String, dynamic> sig = (await keyDuo.signing.exportPrivateKey()).toJson();
+      expect(sig['kty'], equals(JwkKeyType.ec));
+      expect(sig['crv'], equals(JwkCurve.p256));
+      for (final String m in <String>['x', 'y', 'd']) {
+        expect(base64Url.decode(base64Url.normalize(sig[m] as String)).length, equals(32),
+            reason: '$m is exactly 32 bytes');
       }
+      final Map<String, dynamic> enc = (await keyDuo.encryption.exportPrivateKey()).toJson();
+      expect(enc['kty'], equals(JwkKeyType.akp));
+      expect(base64Url.decode(base64Url.normalize(enc['pub'] as String)).length,
+          equals(CryptoSizes.hpke8PublicKeyLength));
+      expect(base64Url.decode(base64Url.normalize(enc['priv'] as String)).length,
+          equals(CryptoSizes.hpke8PrivateKeyLength));
       keyDuo.dispose();
     });
 
@@ -285,13 +284,12 @@ void main() {
       keyDuo.dispose();
     });
 
-    test('signingKeyPair accessor signs and exports hex', () async {
+    test('signingKeyPair accessor signs', () async {
       final KeyDuo keyDuo = await GenerationService.generateKeyDuo();
       final SigningKeyPair signingKeyPair = keyDuo.signingKeyPair;
 
       final Uint8List signature = await signingKeyPair.signBytes(Uint8List.fromList('test'.codeUnits));
       expect(signature.length, equals(64));
-      expect((await signingKeyPair.exportPublicKeySec1Hex()).length, equals(130));
       keyDuo.dispose();
     });
   });
@@ -310,7 +308,7 @@ void main() {
 
       for (final dynamic key in keys) {
         final Map<String, dynamic> keyMap = key as Map<String, dynamic>;
-        expect(keyMap.keys.toSet(), equals(_privateMembers),
+        expect(keyMap.keys.toSet(), equals(keyMap['use'] == 'sig' ? _privateMembers : _akpPrivateMembers),
             reason: 'no key_ops, no ext');
       }
 
@@ -326,10 +324,10 @@ void main() {
 
       for (final dynamic key in jwkSetData['keys'] as List<dynamic>) {
         final Map<String, dynamic> keyMap = key as Map<String, dynamic>;
-        expect(keyMap['kty'], equals('EC'));
-        expect(keyMap['crv'], equals('P-256'));
-        expect(keyMap.containsKey('d'), isTrue);
-        expect(keyMap['alg'], equals(keyMap['use'] == 'sig' ? 'ES256' : 'HPKE-7'));
+        final bool sig = keyMap['use'] == 'sig';
+        expect(keyMap['kty'], equals(sig ? 'EC' : 'AKP'));
+        expect(keyMap.containsKey(sig ? 'd' : 'priv'), isTrue);
+        expect(keyMap['alg'], equals(sig ? 'ES256' : 'HPKE-8'));
       }
       keyDuo.dispose();
     });
@@ -397,7 +395,7 @@ void main() {
       expect(kids(reExportedKeys), equals(kids(originalKeys)));
 
       expect((await imported.signing.exportPrivateKey()).alg, equals('ES256'));
-      expect((await imported.encryption.exportPrivateKey()).alg, equals('HPKE-7'));
+      expect((await imported.encryption.exportPrivateKey()).alg, equals('HPKE-8'));
       original.dispose();
       imported.dispose();
     });
@@ -409,8 +407,9 @@ void main() {
           (jsonDecode(publicJwkSetJson) as Map<String, dynamic>)['keys'] as List<dynamic>;
 
       for (final dynamic key in publicKeys) {
-        expect((key as Map<String, dynamic>).keys.toSet(), equals(_publicMembers),
-            reason: 'public export carries no d, key_ops or ext');
+        final Map<String, dynamic> k = key as Map<String, dynamic>;
+        expect(k.keys.toSet(), equals(k['use'] == 'sig' ? _publicMembers : _akpPublicMembers),
+            reason: 'public export carries no private members, key_ops or ext');
       }
 
       final IKeyDuo importedPublic = await serializer.importPublicKeyDuoJwk(publicJwkSetJson);

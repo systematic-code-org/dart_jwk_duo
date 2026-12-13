@@ -5,7 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.0] - Unreleased
+## [4.0.0] - Unreleased
+
+Post-quantum encryption and standard formats. rust_jwk_duo is pinned at the HPKE-8 rev.
+
+### Changed - BREAKING
+
+- The encryption key is HPKE-8 (ML-KEM-768 + P-256 hybrid, JWK `kty` `AKP` per RFC 9964, `alg` `HPKE-8`), replacing
+  the P-256 `HPKE-7` key. 3.x encryption keys and ciphertexts are not read; JWK Sets holding one are rejected.
+- Encryption is now JWE compact (JOSE HPKE Integrated Encryption, draft-ietf-jose-hpke-encrypt, suite from
+  draft-ietf-jose-hpke-pq-pqt): `CryptoService.wrap/unwrap` and `KeyDuo.wrap/unwrap` replace
+  `encrypt/decrypt/encryptString/decryptString`. `info` is optional and at most `CryptoService.maxInfoLength`;
+  there is no `aad` (the protected header is the AAD).
+- Public keys are canonical JWKs: `SigningPublicKey` and `EncryptionPublicKey` (with `jwk`, `thumbprint`, `alg`,
+  `parse`) replace `Sec1PublicKey`, `SigningPublicKeyHex` and `EncryptionPublicKeyHex`. The key pairs gain
+  `publicKey` and `importPublicKey(typed key)`; the raw and SEC1 hex exports and imports are removed from them and
+  from `IKeyPair`.
+- `PublicKeyDuo` holds the typed keys, `fromJson` is a `static Future`, and its JSON members are
+  `signingPublicKey` / `encryptionPublicKey`, each a JWK object.
+- `KeyDuoSerializer.extractSigningPublicKey/extractEncryptionPublicKey` and
+  `VerificationService.verifySignatureWithPublicKey` replace the `...Sec1Hex` variants.
+- `KeyDuo(...)` no longer checks that the halves differ: the key types cannot match.
+- Constants: `JwkAlgorithm.hpke8`, `JwkKeyType.akp`, `CryptoSizes.hpke8PublicKeyLength`,
+  `hpke8PrivateKeyLength`, `hpke8EncapsulatedKeyLength`; `hpke7` and the SEC1 sizes are removed.
+
+## [3.0.0] - Unreleased (never released; superseded by 4.0.0)
 
 The engine is now Rust: every cryptographic operation runs in `rust_jwk_duo` through
 flutter_rust_bridge, and `package:webcrypto` is gone. Platforms: macOS, Linux, iOS, Android,

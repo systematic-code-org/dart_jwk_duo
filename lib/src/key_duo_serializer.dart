@@ -9,7 +9,7 @@ import 'init.dart';
 import 'interfaces.dart';
 import 'key_duo.dart';
 import 'exported_jwk.dart';
-import 'public_key_hex.dart';
+import 'public_key.dart';
 
 /// Interface for serializing and deserializing KeyDuo instances.
 abstract class IKeyDuoSerializer {
@@ -71,36 +71,30 @@ class KeyDuoSerializer implements IKeyDuoSerializer {
   // Static Utility Methods
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// Extract the signing public key from JWK Set JSON as SEC1 hex.
+  /// Extract the signing public key from JWK Set JSON.
   ///
-  /// Returns a 130-char SEC1 uncompressed hex string (`04 || x || y`).
-  /// This is the canonical way to derive an account identifier from a
-  /// KeyDuo JWK.
+  /// Its [SigningPublicKey.thumbprint] is the canonical way to derive an
+  /// account identifier from a KeyDuo JWK.
   ///
   /// Throws [FormatException] if the JWK is invalid or has no signing key.
-  static Future<SigningPublicKeyHex> extractSigningPublicKeySec1Hex(
+  static Future<SigningPublicKey> extractSigningPublicKey(
       String jwkSetJson) async {
     final KeyDuo keyDuo = await const KeyDuoSerializer().importPublicKeyDuoJwk(jwkSetJson);
     try {
-      return await keyDuo.signingKeyPair.exportPublicKeySec1Hex();
+      return keyDuo.signingKeyPair.publicKey;
     } finally {
       keyDuo.dispose();
     }
   }
 
-  /// Extract the encryption public key from JWK Set JSON as SEC1 hex.
-  ///
-  /// Returns a 130-char SEC1 uncompressed hex string (`04 || x || y`) — the
-  /// same encoding as [extractSigningPublicKeySec1Hex], so the two are
-  /// interchangeable at the encoding boundary and only distinguishable by
-  /// which method produced them.
+  /// Extract the encryption public key from JWK Set JSON.
   ///
   /// Throws [FormatException] if the JWK is invalid or has no encryption key.
-  static Future<EncryptionPublicKeyHex> extractEncryptionPublicKeySec1Hex(
+  static Future<EncryptionPublicKey> extractEncryptionPublicKey(
       String jwkSetJson) async {
     final KeyDuo keyDuo = await const KeyDuoSerializer().importPublicKeyDuoJwk(jwkSetJson);
     try {
-      return await keyDuo.encryptionKeyPair.exportPublicKeySec1Hex();
+      return keyDuo.encryptionKeyPair.publicKey;
     } finally {
       keyDuo.dispose();
     }

@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2133359438;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 144223544;
 
 // Section: executor
 
@@ -185,14 +185,14 @@ fn wire__crate__api__encryption_has_private_key_impl(
         },
     )
 }
-fn wire__crate__api__encryption_import_public_raw_impl(
+fn wire__crate__api__encryption_import_public_key_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "encryption_import_public_raw",
+            debug_name: "encryption_import_public_key",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -206,10 +206,10 @@ fn wire__crate__api__encryption_import_public_raw_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_raw = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_jwk = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, crate::api::RError>((move || {
-                let output_ok = crate::api::encryption_import_public_raw(api_raw)?;
+                let output_ok = crate::api::encryption_import_public_key(api_jwk)?;
                 Ok(output_ok)
             })())
         },
@@ -261,14 +261,14 @@ fn wire__crate__api__encryption_key_id_impl(
         },
     )
 }
-fn wire__crate__api__encryption_public_raw_impl(
+fn wire__crate__api__encryption_public_key_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "encryption_public_raw",
+            debug_name: "encryption_public_key",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -302,7 +302,67 @@ fn wire__crate__api__encryption_public_raw_impl(
                 }
                 let api_kp_guard = api_kp_guard.unwrap();
                 let output_ok =
-                    Result::<_, ()>::Ok(crate::api::encryption_public_raw(&*api_kp_guard))?;
+                    Result::<_, ()>::Ok(crate::api::encryption_public_key(&*api_kp_guard))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__encryption_public_key_parse_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "encryption_public_key_parse",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_jwk = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::RError>((move || {
+                let output_ok = crate::api::encryption_public_key_parse(api_jwk)?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__extract_public_key_fields_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_public_key_fields",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::RError>((move || {
+                let output_ok = crate::api::extract_public_key_fields(api_key_json)?;
                 Ok(output_ok)
             })())
         },
@@ -396,222 +456,6 @@ fn wire__crate__api__generate_key_duo_impl(
         },
     )
 }
-fn wire__crate__api__hpke_decrypt_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "hpke_decrypt",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_recipient = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<REncryptionKeyPair>,
-            >>::sse_decode(&mut deserializer);
-            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_aad = <Vec<u8>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::RError>((move || {
-                let mut api_recipient_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_recipient,
-                            0,
-                            false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_recipient_guard = Some(api_recipient.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_recipient_guard = api_recipient_guard.unwrap();
-                let output_ok =
-                    crate::api::hpke_decrypt(api_data, &*api_recipient_guard, api_info, api_aad)?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__hpke_decrypt_string_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "hpke_decrypt_string",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_b64 = <String>::sse_decode(&mut deserializer);
-            let api_recipient = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<REncryptionKeyPair>,
-            >>::sse_decode(&mut deserializer);
-            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_aad = <Vec<u8>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::RError>((move || {
-                let mut api_recipient_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_recipient,
-                            0,
-                            false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_recipient_guard = Some(api_recipient.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_recipient_guard = api_recipient_guard.unwrap();
-                let output_ok = crate::api::hpke_decrypt_string(
-                    api_b64,
-                    &*api_recipient_guard,
-                    api_info,
-                    api_aad,
-                )?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__hpke_encrypt_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "hpke_encrypt",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_recipient = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<REncryptionKeyPair>,
-            >>::sse_decode(&mut deserializer);
-            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_aad = <Vec<u8>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::RError>((move || {
-                let mut api_recipient_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_recipient,
-                            0,
-                            false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_recipient_guard = Some(api_recipient.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_recipient_guard = api_recipient_guard.unwrap();
-                let output_ok =
-                    crate::api::hpke_encrypt(api_data, &*api_recipient_guard, api_info, api_aad)?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__hpke_encrypt_string_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "hpke_encrypt_string",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_data = <String>::sse_decode(&mut deserializer);
-            let api_recipient = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<REncryptionKeyPair>,
-            >>::sse_decode(&mut deserializer);
-            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_aad = <Vec<u8>>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::RError>((move || {
-                let mut api_recipient_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_recipient,
-                            0,
-                            false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_recipient_guard = Some(api_recipient.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_recipient_guard = api_recipient_guard.unwrap();
-                let output_ok = crate::api::hpke_encrypt_string(
-                    api_data,
-                    &*api_recipient_guard,
-                    api_info,
-                    api_aad,
-                )?;
-                Ok(output_ok)
-            })())
-        },
-    )
-}
 fn wire__crate__api__import_key_duo_jwk_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -672,6 +516,88 @@ fn wire__crate__api__import_public_key_duo_jwk_impl(
         },
     )
 }
+fn wire__crate__api__jwe_unwrap_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "jwe_unwrap",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_jwe = <String>::sse_decode(&mut deserializer);
+            let api_recipient = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<REncryptionKeyPair>,
+            >>::sse_decode(&mut deserializer);
+            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::RError>((move || {
+                let mut api_recipient_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_recipient,
+                            0,
+                            false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_recipient_guard = Some(api_recipient.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_recipient_guard = api_recipient_guard.unwrap();
+                let output_ok = crate::api::jwe_unwrap(api_jwe, &*api_recipient_guard, api_info)?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__jwe_wrap_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "jwe_wrap",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_plaintext = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_recipient_jwk = <String>::sse_decode(&mut deserializer);
+            let api_info = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::RError>((move || {
+                let output_ok = crate::api::jwe_wrap(api_plaintext, api_recipient_jwk, api_info)?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__jwk_thumbprint_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -697,6 +623,35 @@ fn wire__crate__api__jwk_thumbprint_impl(
             deserializer.end();
             transform_result_sse::<_, crate::api::RError>((move || {
                 let output_ok = crate::api::jwk_thumbprint(api_jwk_json)?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__max_info_length_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "max_info_length",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::max_info_length())?;
                 Ok(output_ok)
             })())
         },
@@ -948,14 +903,14 @@ fn wire__crate__api__signing_has_private_key_impl(
         },
     )
 }
-fn wire__crate__api__signing_import_public_raw_impl(
+fn wire__crate__api__signing_import_public_key_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "signing_import_public_raw",
+            debug_name: "signing_import_public_key",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -969,10 +924,10 @@ fn wire__crate__api__signing_import_public_raw_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_raw = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_jwk = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, crate::api::RError>((move || {
-                let output_ok = crate::api::signing_import_public_raw(api_raw)?;
+                let output_ok = crate::api::signing_import_public_key(api_jwk)?;
                 Ok(output_ok)
             })())
         },
@@ -1024,14 +979,14 @@ fn wire__crate__api__signing_key_id_impl(
         },
     )
 }
-fn wire__crate__api__signing_public_raw_impl(
+fn wire__crate__api__signing_public_key_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "signing_public_raw",
+            debug_name: "signing_public_key",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -1065,7 +1020,37 @@ fn wire__crate__api__signing_public_raw_impl(
                 }
                 let api_kp_guard = api_kp_guard.unwrap();
                 let output_ok =
-                    Result::<_, ()>::Ok(crate::api::signing_public_raw(&*api_kp_guard))?;
+                    Result::<_, ()>::Ok(crate::api::signing_public_key(&*api_kp_guard))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__signing_public_key_parse_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "signing_public_key_parse",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_jwk = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::RError>((move || {
+                let output_ok = crate::api::signing_public_key_parse(api_jwk)?;
                 Ok(output_ok)
             })())
         },
@@ -1823,6 +1808,18 @@ impl SseDecode for crate::api::RErrorKind {
     }
 }
 
+impl SseDecode for crate::api::RPublicKey {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_jwk = <String>::sse_decode(deserializer);
+        let mut var_thumbprint = <String>::sse_decode(deserializer);
+        return crate::api::RPublicKey {
+            jwk: var_jwk,
+            thumbprint: var_thumbprint,
+        };
+    }
+}
+
 impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1873,44 +1870,46 @@ fn pde_ffi_dispatcher_sync_impl(
         1 => wire__crate__api__encryption_export_private_jwk_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__api__encryption_export_public_jwk_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__encryption_has_private_key_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__encryption_import_public_raw_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__encryption_import_public_key_impl(ptr, rust_vec_len, data_len),
         5 => wire__crate__api__encryption_key_id_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__encryption_public_raw_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__extract_public_key_set_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__format_version_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__generate_key_duo_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__hpke_decrypt_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__hpke_decrypt_string_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__hpke_encrypt_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__hpke_encrypt_string_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__import_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__import_public_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__encryption_public_key_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__encryption_public_key_parse_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__extract_public_key_fields_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__extract_public_key_set_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__format_version_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__generate_key_duo_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__import_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__import_public_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__jwe_unwrap_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__jwe_wrap_impl(ptr, rust_vec_len, data_len),
         16 => wire__crate__api__jwk_thumbprint_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__sign_bytes_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__signature_from_der_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__signature_to_der_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__signing_export_private_jwk_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__signing_export_public_jwk_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__signing_has_private_key_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__signing_import_public_raw_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__signing_key_id_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__signing_public_raw_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__symmetric_decrypt_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__symmetric_encrypt_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__symmetric_from_jwk_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__symmetric_generate_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__symmetric_to_jwk_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__validate_encryption_key_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__validate_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__validate_key_duo_jwk_structure_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__validate_no_private_key_material_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__validate_signing_key_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__validate_symmetric_key_jwk_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__validate_symmetric_key_jwk_string_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__verify_bytes_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__verify_encryption_key_pair_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__verify_signing_key_pair_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__verify_symmetric_key_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__max_info_length_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__sign_bytes_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__signature_from_der_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__signature_to_der_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__signing_export_private_jwk_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__signing_export_public_jwk_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__signing_has_private_key_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__signing_import_public_key_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__signing_key_id_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__signing_public_key_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__signing_public_key_parse_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__symmetric_decrypt_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__symmetric_encrypt_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__symmetric_from_jwk_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__symmetric_generate_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__symmetric_to_jwk_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__validate_encryption_key_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__validate_key_duo_jwk_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__validate_key_duo_jwk_structure_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__validate_no_private_key_material_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__validate_signing_key_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__validate_symmetric_key_jwk_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__validate_symmetric_key_jwk_string_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__verify_bytes_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__verify_encryption_key_pair_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__verify_signing_key_pair_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__verify_symmetric_key_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2011,6 +2010,22 @@ impl flutter_rust_bridge::IntoDart for crate::api::RErrorKind {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::RErrorKind {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::RErrorKind> for crate::api::RErrorKind {
     fn into_into_dart(self) -> crate::api::RErrorKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::RPublicKey {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.jwk.into_into_dart().into_dart(),
+            self.thumbprint.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::RPublicKey {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::RPublicKey> for crate::api::RPublicKey {
+    fn into_into_dart(self) -> crate::api::RPublicKey {
         self
     }
 }
@@ -2130,6 +2145,14 @@ impl SseEncode for crate::api::RErrorKind {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::RPublicKey {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.jwk, serializer);
+        <String>::sse_encode(self.thumbprint, serializer);
     }
 }
 

@@ -6,10 +6,18 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `json_object`, `json_value`, `jwk_string`, `parts`
+// These functions are ignored because they are not marked as `pub`: `encryption_public`, `json_object`, `json_value`, `jwk_string`, `parts`, `signing_public`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 int formatVersion() => JwkDuoRust.instance.api.crateApiFormatVersion();
+
+BigInt maxInfoLength() => JwkDuoRust.instance.api.crateApiMaxInfoLength();
+
+RPublicKey signingPublicKeyParse({required String jwk}) =>
+    JwkDuoRust.instance.api.crateApiSigningPublicKeyParse(jwk: jwk);
+
+RPublicKey encryptionPublicKeyParse({required String jwk}) =>
+    JwkDuoRust.instance.api.crateApiEncryptionPublicKeyParse(jwk: jwk);
 
 RDuoParts generateKeyDuo() => JwkDuoRust.instance.api.crateApiGenerateKeyDuo();
 
@@ -19,17 +27,17 @@ RDuoParts importKeyDuoJwk({required String json}) =>
 RDuoParts importPublicKeyDuoJwk({required String json}) =>
     JwkDuoRust.instance.api.crateApiImportPublicKeyDuoJwk(json: json);
 
-RSigningKeyPair signingImportPublicRaw({required List<int> raw}) =>
-    JwkDuoRust.instance.api.crateApiSigningImportPublicRaw(raw: raw);
+RSigningKeyPair signingImportPublicKey({required String jwk}) =>
+    JwkDuoRust.instance.api.crateApiSigningImportPublicKey(jwk: jwk);
 
-REncryptionKeyPair encryptionImportPublicRaw({required List<int> raw}) =>
-    JwkDuoRust.instance.api.crateApiEncryptionImportPublicRaw(raw: raw);
+REncryptionKeyPair encryptionImportPublicKey({required String jwk}) =>
+    JwkDuoRust.instance.api.crateApiEncryptionImportPublicKey(jwk: jwk);
 
 bool signingHasPrivateKey({required RSigningKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiSigningHasPrivateKey(kp: kp);
 
-Uint8List signingPublicRaw({required RSigningKeyPair kp}) =>
-    JwkDuoRust.instance.api.crateApiSigningPublicRaw(kp: kp);
+RPublicKey signingPublicKey({required RSigningKeyPair kp}) =>
+    JwkDuoRust.instance.api.crateApiSigningPublicKey(kp: kp);
 
 String signingKeyId({required RSigningKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiSigningKeyId(kp: kp);
@@ -62,8 +70,8 @@ Uint8List signatureToDer({required List<int> sig}) =>
 bool encryptionHasPrivateKey({required REncryptionKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiEncryptionHasPrivateKey(kp: kp);
 
-Uint8List encryptionPublicRaw({required REncryptionKeyPair kp}) =>
-    JwkDuoRust.instance.api.crateApiEncryptionPublicRaw(kp: kp);
+RPublicKey encryptionPublicKey({required REncryptionKeyPair kp}) =>
+    JwkDuoRust.instance.api.crateApiEncryptionPublicKey(kp: kp);
 
 String encryptionKeyId({required REncryptionKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiEncryptionKeyId(kp: kp);
@@ -74,52 +82,24 @@ String encryptionExportPrivateJwk({required REncryptionKeyPair kp}) =>
 String encryptionExportPublicJwk({required REncryptionKeyPair kp}) =>
     JwkDuoRust.instance.api.crateApiEncryptionExportPublicJwk(kp: kp);
 
-Uint8List hpkeEncrypt({
-  required List<int> data,
-  required REncryptionKeyPair recipient,
+String jweWrap({
+  required List<int> plaintext,
+  required String recipientJwk,
   required List<int> info,
-  required List<int> aad,
-}) => JwkDuoRust.instance.api.crateApiHpkeEncrypt(
-  data: data,
-  recipient: recipient,
+}) => JwkDuoRust.instance.api.crateApiJweWrap(
+  plaintext: plaintext,
+  recipientJwk: recipientJwk,
   info: info,
-  aad: aad,
 );
 
-Uint8List hpkeDecrypt({
-  required List<int> data,
+Uint8List jweUnwrap({
+  required String jwe,
   required REncryptionKeyPair recipient,
   required List<int> info,
-  required List<int> aad,
-}) => JwkDuoRust.instance.api.crateApiHpkeDecrypt(
-  data: data,
+}) => JwkDuoRust.instance.api.crateApiJweUnwrap(
+  jwe: jwe,
   recipient: recipient,
   info: info,
-  aad: aad,
-);
-
-String hpkeEncryptString({
-  required String data,
-  required REncryptionKeyPair recipient,
-  required List<int> info,
-  required List<int> aad,
-}) => JwkDuoRust.instance.api.crateApiHpkeEncryptString(
-  data: data,
-  recipient: recipient,
-  info: info,
-  aad: aad,
-);
-
-String hpkeDecryptString({
-  required String b64,
-  required REncryptionKeyPair recipient,
-  required List<int> info,
-  required List<int> aad,
-}) => JwkDuoRust.instance.api.crateApiHpkeDecryptString(
-  b64: b64,
-  recipient: recipient,
-  info: info,
-  aad: aad,
 );
 
 RSymmetricKey symmetricGenerate() =>
@@ -182,6 +162,9 @@ void validateNoPrivateKeyMaterial({required String setJson}) => JwkDuoRust
     .instance
     .api
     .crateApiValidateNoPrivateKeyMaterial(setJson: setJson);
+
+String extractPublicKeyFields({required String keyJson}) =>
+    JwkDuoRust.instance.api.crateApiExtractPublicKeyFields(keyJson: keyJson);
 
 String extractPublicKeySet({required String setJson}) =>
     JwkDuoRust.instance.api.crateApiExtractPublicKeySet(setJson: setJson);
@@ -247,3 +230,22 @@ class RError implements FrbException {
 }
 
 enum RErrorKind { format, state, argument }
+
+/// A public key in canonical JWK form, with its RFC 7638 thumbprint.
+class RPublicKey {
+  final String jwk;
+  final String thumbprint;
+
+  const RPublicKey({required this.jwk, required this.thumbprint});
+
+  @override
+  int get hashCode => jwk.hashCode ^ thumbprint.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RPublicKey &&
+          runtimeType == other.runtimeType &&
+          jwk == other.jwk &&
+          thumbprint == other.thumbprint;
+}

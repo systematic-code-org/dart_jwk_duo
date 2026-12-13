@@ -84,11 +84,11 @@ Future<void> _run(Map<String, Object?> report) async {
   final KeyDuo a = await GenerationService.generateKeyDuo();
   final KeyDuo b = await GenerationService.generateKeyDuo();
   report['distinctKeys'] =
-      (await a.exportPublicKeyDuo()).signing.value != (await b.exportPublicKeyDuo()).signing.value;
+      (await a.exportPublicKeyDuo()).signing != (await b.exportPublicKeyDuo()).signing;
   report['verifyKeyDuo'] = await VerificationService.verifyKeyDuo(a);
   a.dispose();
   report['useAfterDispose'] = await _thrown(() => a.signingKeyPair.calculateKeyId());
-  report['badInput'] = await _thrown(() => CryptoService.decrypt(Uint8List(3), b.encryptionKeyPair));
+  report['badInput'] = await _thrown(() => CryptoService.unwrap('a.b.c.d.e', b.encryptionKeyPair));
 
   // Last: without the browser RNG, key generation must fail, not fall back.
   final JSFunction original = _getRandomValues;

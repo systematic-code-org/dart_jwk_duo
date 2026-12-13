@@ -17,5 +17,5 @@ cp "$src"/jwk_duo/*.json "$dst/jwk_duo/"
 cp "$src/wycheproof/$wyche" "$dst/wycheproof/"
 
 n=$(find "$dst" -name '*.json' | wc -l | tr -d ' ')
-[ "$n" -ge 11 ] || { echo "copy_conformance: only $n files copied, expected >= 11" >&2; exit 1; }
+[ "$n" -ge 10 ] || { echo "copy_conformance: only $n files copied, expected >= 10" >&2; exit 1; }
 echo "copy_conformance: copied $n files into $dst"

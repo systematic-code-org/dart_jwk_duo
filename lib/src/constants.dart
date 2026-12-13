@@ -5,8 +5,11 @@ library;
 class JwkKeyType {
   const JwkKeyType._();
   
-  /// Elliptic Curve key type (used for both signing and encryption)
+  /// Elliptic Curve key type (the ES256 signing key)
   static const String ec = 'EC';
+
+  /// Algorithm Key Pair key type, RFC 9964 (the HPKE-8 encryption key)
+  static const String akp = 'AKP';
 }
 
 /// JWK algorithm constants
@@ -16,8 +19,9 @@ class JwkAlgorithm {
   /// ECDSA using P-256 and SHA-256
   static const String es256 = 'ES256';
   
-  /// HPKE (RFC 9180) with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM
-  static const String hpke7 = 'HPKE-7';
+  /// JOSE HPKE-8 (draft-ietf-jose-hpke-pq-pqt): KEM MLKEM768-P256, KDF
+  /// SHAKE256, AEAD AES-256-GCM, Integrated Encryption.
+  static const String hpke8 = 'HPKE-8';
 }
 
 /// JWK use (public key use) constants
@@ -52,21 +56,14 @@ class CryptoSizes {
   /// this much longer than its plaintext.
   static const int aesGcmTagLength = 16;
 
-  /// SEC1 uncompressed point tag, the leading byte of `04 || x || y`.
-  ///
-  /// Defined in SEC1 §2.3.3 and identically in ANSI X9.62 and RFC 5480.
-  /// The compressed tags (0x02, 0x03) are not used by this library.
-  static const int sec1UncompressedTag = 0x04;
+  /// HPKE-8 public key (the JWK `pub`): ML-KEM-768 key (1184) + SEC1 P-256 (65).
+  static const int hpke8PublicKeyLength = 1249;
 
-  /// EC P-256 SEC1 uncompressed public key length in bytes.
-  ///
-  /// 1 tag byte + 32-byte x + 32-byte y. This is the only public key byte
-  /// encoding this library emits or accepts.
-  static const int ecP256Sec1PublicKeyLength = 65;
+  /// HPKE-8 private key (the JWK `priv`): the 32-byte seed.
+  static const int hpke8PrivateKeyLength = 32;
 
-  /// EC P-256 SEC1 uncompressed public key length in hex characters (130).
-  static const int ecP256Sec1PublicKeyHexLength =
-      ecP256Sec1PublicKeyLength * 2;
+  /// HPKE-8 encapsulated key (the JWE Encrypted Key part).
+  static const int hpke8EncapsulatedKeyLength = 1153;
 
   /// ECDSA P-256 signature length
   static const int ecdsaP256SignatureLength = 64;

@@ -31,7 +31,7 @@ class ValidationService {
         keyJson: encodeJsonArg(keyData), requirePrivate: requirePrivateKey));
   }
 
-  /// Validate a P-256 encryption JWK (alg `HPKE-7`).
+  /// Validate an HPKE-8 encryption JWK (`kty` `AKP`, alg `HPKE-8`).
   ///
   /// [requirePrivateKey] - Whether private key material (d) is required
   static Future<void> validateEcdhKey(Map<String, dynamic> keyData, {required bool requirePrivateKey}) async {
@@ -46,20 +46,15 @@ class ValidationService {
     rethrowAsDart(() => r.validateSymmetricKeyJwk(keyJson: encodeJsonArg(keyData)));
   }
 
-  /// Extract only public EC key fields from a raw JWK map.
+  /// Extract only the public members from a JWK map.
   ///
-  /// Returns a new map containing only the public fields: kty, crv, x, y,
-  /// alg, use, kid. Private key material is never copied.
-  static Map<String, dynamic> extractPublicKeyFields(Map<String, dynamic> key) {
-    return <String, dynamic>{
-      if (key.containsKey('kty')) 'kty': key['kty'],
-      if (key.containsKey('crv')) 'crv': key['crv'],
-      if (key.containsKey('x')) 'x': key['x'],
-      if (key.containsKey('y')) 'y': key['y'],
-      if (key.containsKey('alg')) 'alg': key['alg'],
-      if (key.containsKey('use')) 'use': key['use'],
-      if (key.containsKey('kid')) 'kid': key['kid'],
-    };
+  /// Returns a new map with whichever of kty, crv, x, y, pub, alg, use and kid
+  /// are present. Private key material is never copied. The member list is
+  /// owned by rust_jwk_duo.
+  static Future<Map<String, dynamic>> extractPublicKeyFields(Map<String, dynamic> key) async {
+    await ensureInitialized();
+    final String out = rethrowAsDart(() => r.extractPublicKeyFields(keyJson: encodeJsonArg(key)));
+    return jsonDecode(out) as Map<String, dynamic>;
   }
 
   /// Extract a public-only JWK Set from a JWK Set that may contain private keys.

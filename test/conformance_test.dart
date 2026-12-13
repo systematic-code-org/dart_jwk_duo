@@ -10,14 +10,13 @@ import 'package:test/test.dart';
 
 const List<String> _files = <String>[
   'jwk_duo/hex.json',
-  'jwk_duo/sec1.json',
   'jwk_duo/public_key_duo.json',
   'jwk_duo/thumbprint.json',
   'jwk_duo/jwk_set_valid.json',
   'jwk_duo/jwk_set_invalid.json',
   'jwk_duo/exported_jwk.json',
   'jwk_duo/signature_verify.json',
-  'jwk_duo/hpke_open.json',
+  'jwk_duo/jwe_unwrap.json',
   'jwk_duo/symmetric_open.json',
   'wycheproof/ecdsa_secp256r1_sha256_p1363_test.json',
 ];
@@ -25,14 +24,13 @@ const List<String> _files = <String>[
 /// (cases run, cases skipped) per file; the sum is the file's case count.
 const Map<String, (int, int)> _runSkipped = <String, (int, int)>{
   'jwk_duo/hex.json': (8, 0),
-  'jwk_duo/sec1.json': (9, 0),
-  'jwk_duo/public_key_duo.json': (10, 0),
-  'jwk_duo/thumbprint.json': (11, 0),
+  'jwk_duo/public_key_duo.json': (16, 0),
+  'jwk_duo/thumbprint.json': (15, 0),
   'jwk_duo/jwk_set_valid.json': (4, 0),
-  'jwk_duo/jwk_set_invalid.json': (35, 0),
-  'jwk_duo/exported_jwk.json': (0, 8), // exported_jwk.check is Rust-only
-  'jwk_duo/signature_verify.json': (10, 0),
-  'jwk_duo/hpke_open.json': (19, 0),
+  'jwk_duo/jwk_set_invalid.json': (44, 0),
+  'jwk_duo/exported_jwk.json': (0, 11), // exported_jwk.check is Rust-only
+  'jwk_duo/signature_verify.json': (11, 0),
+  'jwk_duo/jwe_unwrap.json': (40, 0),
   'jwk_duo/symmetric_open.json': (16, 0),
   'wycheproof/ecdsa_secp256r1_sha256_p1363_test.json': (262, 0),
 };
@@ -67,9 +65,9 @@ void main() {
       expect(r.passed, equals(run), reason: '$f passed');
     }
     expect(report.files.keys.toSet(), equals(_files.toSet()));
-    expect(report.run, equals(384));
-    expect(report.passed, equals(384));
-    expect(report.skipped, equals(8));
+    expect(report.run, equals(416));
+    expect(report.passed, equals(416));
+    expect(report.skipped, equals(11));
     expect(report.skippedOps, equals(<String>{'exported_jwk.check'}));
   });
 }

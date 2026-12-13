@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dart_jwk_duo/dart_jwk_duo.dart';
 
-/// Generates a key duo, round-trips it through a JWK Set, signs, and encrypts.
+/// Generates a key duo, round-trips it through a JWK Set, signs, and wraps.
 Future<void> main() async {
   final KeyDuo duo = await GenerationService.generateKeyDuo();
   const KeyDuoSerializer serializer = KeyDuoSerializer();
@@ -16,9 +16,9 @@ Future<void> main() async {
   // ignore: avoid_print
   print('signature valid: ${await duo.verifySignature(message, signature)}');
 
-  final Uint8List blob = await duo.encrypt(message);
+  final String jwe = await duo.wrap(message);
   // ignore: avoid_print
-  print('decrypted: ${utf8.decode(await restored.decrypt(blob))}');
+  print('unwrapped: ${utf8.decode(await restored.unwrap(jwe))}');
 
   duo.dispose();
   restored.dispose();
