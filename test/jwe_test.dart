@@ -57,9 +57,9 @@ void main() {
 
   test('a different recipient, a tampered JWE, or garbage fails with FormatException', () async {
     final KeyDuo other = await GenerationService.generateKeyDuo();
+    addTearDown(other.dispose);
     final String jwe = await duo.wrap(Uint8List.fromList(<int>[1]));
     await expectLater(CryptoService.unwrap(jwe, other.encryptionKeyPair), throwsFormatException);
-    other.dispose();
     final List<String> parts = jwe.split('.');
     final Uint8List ct = _b64u(parts[3])..[0] ^= 1;
     parts[3] = base64Url.encode(ct).replaceAll('=', '');

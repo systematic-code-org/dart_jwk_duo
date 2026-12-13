@@ -112,6 +112,9 @@ abstract class JwkDuoRustApiImplPlatform extends BaseApiImpl<JwkDuoRustWire> {
   RPublicKey dco_decode_r_public_key(dynamic raw);
 
   @protected
+  RPublicKeyDuo dco_decode_r_public_key_duo(dynamic raw);
+
+  @protected
   int dco_decode_u_32(dynamic raw);
 
   @protected
@@ -203,6 +206,9 @@ abstract class JwkDuoRustApiImplPlatform extends BaseApiImpl<JwkDuoRustWire> {
 
   @protected
   RPublicKey sse_decode_r_public_key(SseDeserializer deserializer);
+
+  @protected
+  RPublicKeyDuo sse_decode_r_public_key_duo(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -308,6 +314,12 @@ abstract class JwkDuoRustApiImplPlatform extends BaseApiImpl<JwkDuoRustWire> {
 
   @protected
   void sse_encode_r_public_key(RPublicKey self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_r_public_key_duo(
+    RPublicKeyDuo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

@@ -109,20 +109,11 @@ final class PublicKeyDuo {
   /// Reconstructs a duo from its JSON form, checking both keys.
   ///
   /// Throws [FormatException] if either member is missing, is not a JSON
-  /// object, or is not a valid key of its kind.
+  /// object, or is not a valid key of its kind. The rules are rust_jwk_duo's.
   static Future<PublicKeyDuo> fromJson(Map<String, dynamic> json) async {
-    final Object? signing = json[signingJsonKey];
-    final Object? encryption = json[encryptionJsonKey];
-    if (signing is! Map) {
-      throw const FormatException('Missing or non-object "$signingJsonKey"');
-    }
-    if (encryption is! Map) {
-      throw const FormatException('Missing or non-object "$encryptionJsonKey"');
-    }
-    return PublicKeyDuo(
-      signing: await SigningPublicKey.parse(jsonEncode(signing)),
-      encryption: await EncryptionPublicKey.parse(jsonEncode(encryption)),
-    );
+    await ensureInitialized();
+    final r.RPublicKeyDuo d = rethrowAsDart(() => r.publicKeyDuoParse(json: encodeJsonArg(json)));
+    return PublicKeyDuo(signing: signingPublicKeyFrom(d.signing), encryption: encryptionPublicKeyFrom(d.encryption));
   }
 
   /// JSON member name for the signing public key.

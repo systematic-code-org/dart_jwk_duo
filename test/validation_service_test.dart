@@ -30,9 +30,9 @@ void main() {
     await expectLater(ValidationService.validateEcdsaKey(key(publicSet, 0), requirePrivateKey: true), throwsFormatException);
   });
 
-  test('validateEcdhKey', () async {
-    await ValidationService.validateEcdhKey(key(privateSet, 1), requirePrivateKey: true);
-    await expectLater(ValidationService.validateEcdhKey(key(publicSet, 1), requirePrivateKey: true), throwsFormatException);
+  test('validateEncryptionKey', () async {
+    await ValidationService.validateEncryptionKey(key(privateSet, 1), requirePrivateKey: true);
+    await expectLater(ValidationService.validateEncryptionKey(key(publicSet, 1), requirePrivateKey: true), throwsFormatException);
   });
 
   test('validateSymmetricKeyJwk', () async {

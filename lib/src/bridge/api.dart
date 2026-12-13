@@ -16,6 +16,9 @@ BigInt maxInfoLength() => JwkDuoRust.instance.api.crateApiMaxInfoLength();
 RPublicKey signingPublicKeyParse({required String jwk}) =>
     JwkDuoRust.instance.api.crateApiSigningPublicKeyParse(jwk: jwk);
 
+RPublicKeyDuo publicKeyDuoParse({required String json}) =>
+    JwkDuoRust.instance.api.crateApiPublicKeyDuoParse(json: json);
+
 RPublicKey encryptionPublicKeyParse({required String jwk}) =>
     JwkDuoRust.instance.api.crateApiEncryptionPublicKeyParse(jwk: jwk);
 
@@ -248,4 +251,22 @@ class RPublicKey {
           runtimeType == other.runtimeType &&
           jwk == other.jwk &&
           thumbprint == other.thumbprint;
+}
+
+class RPublicKeyDuo {
+  final RPublicKey signing;
+  final RPublicKey encryption;
+
+  const RPublicKeyDuo({required this.signing, required this.encryption});
+
+  @override
+  int get hashCode => signing.hashCode ^ encryption.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RPublicKeyDuo &&
+          runtimeType == other.runtimeType &&
+          signing == other.signing &&
+          encryption == other.encryption;
 }

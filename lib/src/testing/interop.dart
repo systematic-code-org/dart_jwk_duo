@@ -16,7 +16,6 @@ import '../symmetric_key.dart';
 final Uint8List _info = utf8.encode('interop info');
 final Uint8List _aad = utf8.encode('interop aad');
 
-
 List<Uint8List> _messages() => <Uint8List>[
       Uint8List(0),
       utf8.encode('interop é\u{1F511}'),

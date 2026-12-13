@@ -20,9 +20,7 @@ class KeyDuo implements IKeyDuo {
   /// Creates a new KeyDuo container.
   /// 
   /// [signing] - The signing key pair (ECDSA P-256)
-  /// [encryption] - The encryption key pair (HPKE P-256)
-  ///
-  /// Throws [ArgumentError] if both halves have the same public key.
+  /// [encryption] - The encryption key pair (HPKE-8)
   KeyDuo({
     required SigningKeyPair signing,
     required EncryptionKeyPair encryption,
@@ -52,29 +50,21 @@ class KeyDuo implements IKeyDuo {
     return PublicKeyDuo(signing: _signing.publicKey, encryption: _encryption.publicKey);
   }
 
-  /// Encrypt data to this KeyDuo's own encryption key
+  /// Wraps [data] to this KeyDuo's own encryption key; returns a JWE compact
+  /// string.
   ///
-  /// Convenience method that delegates to CryptoService.encrypt().
-  /// To encrypt to someone else, call CryptoService.encrypt() with their
-  /// [EncryptionKeyPair] directly — a whole KeyDuo is not required.
-  ///
-  /// [data] - The data to encrypt
-  /// [info] - Optional HPKE context info; decryption must pass the same value
-  /// [aad] - Optional associated data; decryption must pass the same value
-  ///
-  /// Returns encrypted bytes.
+  /// Delegates to [CryptoService.wrap]. To wrap to someone else, call that
+  /// with their [EncryptionPublicKey]: a whole KeyDuo is not required.
+  /// [info] is bound but not sent; [unwrap] must pass the same bytes.
   Future<String> wrap(Uint8List data, {Uint8List? info}) async {
     return await CryptoService.wrap(data, _encryption.publicKey, info: info);
   }
 
-  /// Decrypt data with this KeyDuo's encryption key
+  /// Opens a JWE compact string with this KeyDuo's encryption key.
   ///
-  /// Convenience method that delegates to CryptoService.decrypt().
-  ///
-  /// [data] - The encrypted data to decrypt
-  ///
-  /// Returns decrypted bytes.
-  /// Throws [StateError] if KeyDuo has no private key.
+  /// Delegates to [CryptoService.unwrap], whose errors it throws: [StateError]
+  /// if this KeyDuo has no private key, [FormatException] if [jwe] does not
+  /// open with this key and [info].
   Future<Uint8List> unwrap(String jwe, {Uint8List? info}) async {
     return await CryptoService.unwrap(jwe, _encryption, info: info);
   }
@@ -102,20 +92,6 @@ class KeyDuo implements IKeyDuo {
     return await _signing.verifyBytes(signature, data);
   }
   
-  /// Encrypt string, return base64
-  /// 
-  /// Convenience method for string encryption.
-  /// 
-  /// [data] - The string to encrypt
-  /// 
-  /// Returns base64-encoded encrypted data.
-  /// Decrypt base64 string
-  /// 
-  /// Convenience method for string decryption.
-  /// 
-  /// [base64Data] - Base64-encoded encrypted data
-  /// 
-  /// Returns decrypted string. Throws [FormatException] unless [base64Data] is padded standard base64.
   /// Sign string, return hex signature
   /// 
   /// Convenience method for string signing.

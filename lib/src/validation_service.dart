@@ -33,8 +33,8 @@ class ValidationService {
 
   /// Validate an HPKE-8 encryption JWK (`kty` `AKP`, alg `HPKE-8`).
   ///
-  /// [requirePrivateKey] - Whether private key material (d) is required
-  static Future<void> validateEcdhKey(Map<String, dynamic> keyData, {required bool requirePrivateKey}) async {
+  /// [requirePrivateKey] - Whether private key material (priv) is required
+  static Future<void> validateEncryptionKey(Map<String, dynamic> keyData, {required bool requirePrivateKey}) async {
     await ensureInitialized();
     rethrowAsDart(() => r.validateEncryptionKey(
         keyJson: encodeJsonArg(keyData), requirePrivate: requirePrivateKey));

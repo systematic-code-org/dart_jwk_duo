@@ -11,7 +11,7 @@ import 'symmetric_key.dart';
 
 /// Service for generating new cryptographic keys.
 class GenerationService {
-  /// Generate new KeyDuo (ECDSA P-256 signing + HPKE P-256 encryption).
+  /// Generate new KeyDuo (ECDSA P-256 signing + HPKE-8 (ML-KEM-768 + P-256) encryption).
   static Future<KeyDuo> generateKeyDuo() async {
     await ensureInitialized();
     return keyDuoFromParts(rethrowAsDart(r.generateKeyDuo));

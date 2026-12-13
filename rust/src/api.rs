@@ -23,6 +23,7 @@ type R<T> = Result<T, RError>;
 #[frb(non_opaque)] pub struct RDuoParts { pub signing: RSigningKeyPair, pub encryption: REncryptionKeyPair }
 /// A public key in canonical JWK form, with its RFC 7638 thumbprint.
 #[frb(non_opaque)] pub struct RPublicKey { pub jwk: String, pub thumbprint: String }
+#[frb(non_opaque)] pub struct RPublicKeyDuo { pub signing: RPublicKey, pub encryption: RPublicKey }
 fn signing_public(k: j::SigningPublicKey) -> RPublicKey { RPublicKey { jwk: k.jwk().to_string(), thumbprint: k.thumbprint().to_string() } }
 fn encryption_public(k: j::EncryptionPublicKey) -> RPublicKey { RPublicKey { jwk: k.jwk().to_string(), thumbprint: k.thumbprint().to_string() } }
 fn parts(d: j::KeyDuo) -> RDuoParts { let (s, e) = d.into_parts(); RDuoParts { signing: RSigningKeyPair(s), encryption: REncryptionKeyPair(e) } }
@@ -37,6 +38,10 @@ fn json_object(s: &str) -> R<serde_json::Map<String, serde_json::Value>> {
 #[frb(sync)] pub fn max_info_length() -> usize { j::crypto_service::MAX_INFO_LENGTH }
 // public keys (canonical JWK strings)
 #[frb(sync)] pub fn signing_public_key_parse(jwk: String) -> Result<RPublicKey, RError> { Ok(signing_public(j::SigningPublicKey::parse(&jwk)?)) }
+#[frb(sync)] pub fn public_key_duo_parse(json: String) -> Result<RPublicKeyDuo, RError> {
+    let d = j::PublicKeyDuo::from_json(&json_value(&json)?)?;
+    Ok(RPublicKeyDuo { signing: signing_public(d.signing), encryption: encryption_public(d.encryption) })
+}
 #[frb(sync)] pub fn encryption_public_key_parse(jwk: String) -> Result<RPublicKey, RError> { Ok(encryption_public(j::EncryptionPublicKey::parse(&jwk)?)) }
 // generation / import (GenerationService, KeyDuoSerializer, key pairs)
 #[frb(sync)] pub fn generate_key_duo() -> RDuoParts { parts(j::GenerationService::generate_key_duo()) }

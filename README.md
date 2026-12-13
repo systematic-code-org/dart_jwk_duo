@@ -252,6 +252,7 @@ Set is rejected only because of its encryption key.
 | `IKeyPair.exportPublicKeyRaw/exportPublicKeySec1Hex`, `importPublicKeyRaw/importPublicKeySec1Hex` | removed: `.publicKey` and `importPublicKey(typed key)` on each pair type | `public_key()`, `import_public_key` |
 | `PublicKeyDuo(...)` with hex, JSON `signingPublicKeyHex`/`encryptionPublicKeyHex` | typed keys; JSON `signingPublicKey`/`encryptionPublicKey` hold JWK objects; `fromJson` is now `static Future` | `PublicKeyDuo` |
 | `KeyDuoSerializer.extract*PublicKeySec1Hex` | `extractSigningPublicKey`, `extractEncryptionPublicKey` | `extract_*_public_key` |
+| `ValidationService.validateEcdhKey` | `validateEncryptionKey` (HPKE-8 is not ECDH) | `validate_encryption_key` |
 | `ValidationService.extractPublicKeyFields` (synchronous) | a `Future`; it keeps `pub` (AKP) | `extract_public_key_fields` |
 | `VerificationService.verifySignatureWithPublicKeySec1Hex` | `verifySignatureWithPublicKey(publicKey: SigningPublicKey, ...)` | `verify_signature_with_public_key` |
 | `KeyDuo(...)` throws if both halves share a public key | no check: the key types differ, so they cannot | `KeyDuo::new` (infallible) |
@@ -334,7 +335,8 @@ non-zero if any fails (`all` runs each platform and reports every result). Logs 
 A missing prerequisite fails the platform with a message; nothing is skipped silently.
 
 **4.0 (HPKE-8), 2026-12-13**: host `dart test` 70 passed, with the conformance run asserting 416 cases run and 11
-skipped; web: see the CHANGELOG. iOS, Android and Linux were not re-run for 4.0.
+skipped; web (`tool/verify.sh web`, headless Chrome): passed, interop 23 checks each way. iOS, Android and Linux
+were not re-run for 4.0.
 
 **3.0, verified 2026-10-12** with `tool/verify.sh all`: host `dart test` 96 passed; the conformance run asserts 384 cases
 run and 8 skipped. Linux (Docker, `dart:3.11`, linux/amd64, run from an x86_64 macOS host): 96 passed.

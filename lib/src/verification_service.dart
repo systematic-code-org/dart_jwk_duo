@@ -14,7 +14,7 @@ import 'symmetric_key.dart';
 
 /// Service for cryptographic verification (roundtrip tests).
 class VerificationService {
-  /// Verify a signature given only the signer's SEC1 public key hex.
+  /// Verify a signature given only the signer's public key.
   ///
   static Future<bool> verifySignatureWithPublicKey({
     required SigningPublicKey publicKey,
