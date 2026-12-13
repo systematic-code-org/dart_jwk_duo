@@ -32,10 +32,11 @@ String get _libraryFileName =>
     Platform.isMacOS ? 'libdart_jwk_duo_bridge.dylib' : 'libdart_jwk_duo_bridge.so';
 
 /// `dart build cli` writes `bundle/bin/<exe>` and `bundle/lib/<library>`.
-/// Under `dart run` and `dart test` the executable is the Dart VM, whose
-/// `../lib` has no such file.
+/// Skipped under `dart run` and `dart test`, where the executable is the Dart
+/// VM: a stray copy in the VM's `../lib` must not shadow the hook output.
 File? _bundledBesideExecutable() {
   final File exe = File(Platform.resolvedExecutable);
+  if (exe.uri.pathSegments.last == 'dart') return null;
   final File lib = File.fromUri(exe.parent.parent.uri.resolve('lib/$_libraryFileName'));
   return lib.existsSync() ? lib : null;
 }

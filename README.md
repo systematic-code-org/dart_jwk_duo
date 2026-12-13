@@ -361,8 +361,8 @@ Not run: linux/arm64 or a non-Docker Linux host, Android arm64-v8a and armeabi-v
 ### Platform loading
 
 `ensureInitialized()` (`lib/src/init.dart`; loaders in `init_io.dart` and `init_web.dart`) picks the library as follows: the `DART_JWK_DUO_NATIVE_LIB`
-environment variable if set (a path to the library); on macOS and Linux, `../lib/` beside the executable
-(the layout `dart build cli` writes), then the hook's output under `rust/target/native-assets/` or `.dart_tool/`; on iOS and Android, `JwkDuoRust.init()` with no argument
+environment variable if set (a path to the library); on macOS and Linux, `lib/` beside the executable's `bin/` folder
+(the layout `dart build cli` writes; tested on macOS only), then the hook's output under `rust/target/native-assets/` or `.dart_tool/`; on iOS and Android, `JwkDuoRust.init()` with no argument
 (flutter_rust_bridge's default loading).
 
 - **macOS: tested** (`dart test`).
