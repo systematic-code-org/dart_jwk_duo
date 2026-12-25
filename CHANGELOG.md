@@ -40,6 +40,11 @@ Post-quantum encryption and signing, standard formats. rust_jwk_duo is pinned at
 - Constants: `JwkAlgorithm.hpke8`, `JwkKeyType.akp`, `CryptoSizes.hpke8PublicKeyLength`,
   `hpke8PrivateKeyLength`, `hpke8EncapsulatedKeyLength`; `hpke7` and the SEC1 sizes are removed.
 
+### Fixed
+
+- `dart test` and `dart run` load the build of the running machine. With builds of several targets in the package (the
+  other Mac architecture, iOS), the first library found was taken, so loading could fail with "incompatible architecture".
+
 ## [3.0.0] - Unreleased (never released; superseded by 4.0.0)
 
 The engine is now Rust: every cryptographic operation runs in `rust_jwk_duo` through

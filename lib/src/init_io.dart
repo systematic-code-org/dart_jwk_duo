@@ -1,7 +1,9 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:isolate';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'bridge/frb_generated.dart';
+import 'host_library.dart';
 
 /// Loads the native library. Platform half of `ensureInitialized`.
 Future<void> loadBridge() async {
@@ -47,12 +49,12 @@ File? _hookOutput() {
   // from any working directory and from dependent packages' tests.
   final Uri? libDir = Isolate.resolvePackageUriSync(Uri.parse('package:dart_jwk_duo/'));
   final Uri pkgRoot = libDir == null ? Directory.current.uri : libDir.resolve('../');
-  for (final String rel in <String>['rust/target/native-assets/', '.dart_tool/']) {
-    final Directory dir = Directory.fromUri(pkgRoot.resolve(rel));
-    if (!dir.existsSync()) continue;
-    for (final File f in dir.listSync(recursive: true, followLinks: false).whereType<File>()) {
-      if (f.uri.pathSegments.last == name) return f;
-    }
+  final File? built = hostLibrary(pkgRoot, Abi.current());
+  if (built != null) return built;
+  final Directory dir = Directory.fromUri(pkgRoot.resolve('.dart_tool/'));
+  if (!dir.existsSync()) return null;
+  for (final File f in dir.listSync(recursive: true, followLinks: false).whereType<File>()) {
+    if (f.uri.pathSegments.last == name) return f;
   }
   return null;
 }
